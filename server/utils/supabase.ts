@@ -27,6 +27,19 @@ export const claveDePin = (event: H3Event, codigoLocal: string, usuario: string,
   return createHmac('sha256', pinSecret).update(`${codigoLocal}|${usuario}|${pin}`).digest('hex')
 }
 
+export type Nivel = 'total' | 'compartido' | 'ninguno'
+
+/** Nivel de acceso del miembro a una cuenta según el modo de mesas (decidido en la base de datos). */
+export const nivelCuenta = async (admin: SupabaseClient, miembroId: string, cuentaId: string): Promise<Nivel> => {
+  const { data } = await admin.rpc('nivel_cuenta', { p_miembro: miembroId, p_cuenta: cuentaId })
+  return (data as Nivel | null) ?? 'ninguno'
+}
+export const nivelMesa = async (admin: SupabaseClient, miembroId: string, mesaId: string): Promise<Nivel> => {
+  const { data } = await admin.rpc('nivel_mesa', { p_miembro: miembroId, p_mesa: mesaId })
+  return (data as Nivel | null) ?? 'ninguno'
+}
+export const sinAcceso = () => createError({ statusCode: 403, statusMessage: 'No tienes acceso a esta mesa' })
+
 export interface Miembro {
   id: string
   negocio_id: string

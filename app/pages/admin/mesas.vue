@@ -4,9 +4,27 @@ interface Zona { id: string, nombre: string, orden: number }
 interface Mesa { id: string, numero: string, zona_id: string | null, tipo: 'mesa' | 'barra' }
 const zonas = useCrud<Zona>('zona')
 const mesas = useCrud<Mesa>('mesa', 'numero')
+interface Camarero { id: string, apodo: string }
+const { $supabase } = useNuxtApp()
+const camareros = ref<Camarero[]>([])
+const asignadas = ref<{ mesa_id: string, miembro_id: string }[]>([])
+const cargarAsignacion = async () => {
+  const [c, a] = await Promise.all([
+    $supabase.from('miembro').select('id, apodo').eq('rol', 'camarero').order('apodo'),
+    $supabase.from('mesa_asignada').select('mesa_id, miembro_id')
+  ])
+  camareros.value = c.data ?? []
+  asignadas.value = a.data ?? []
+}
+const asignada = (m: string, c: string) => asignadas.value.some(x => x.mesa_id === m && x.miembro_id === c)
+const asignar = async (m: string, c: string, on: boolean) => {
+  if (on) await $supabase.from('mesa_asignada').insert({ mesa_id: m, miembro_id: c })
+  else await $supabase.from('mesa_asignada').delete().eq('mesa_id', m).eq('miembro_id', c)
+  await cargarAsignacion()
+}
 const zonaNueva = ref('')
 const mesaNueva = reactive({ numero: '', zona_id: '' as string, tipo: 'mesa' as 'mesa' | 'barra' })
-onMounted(async () => { await Promise.all([zonas.cargar(), mesas.cargar()]) })
+onMounted(async () => { await Promise.all([zonas.cargar(), mesas.cargar(), cargarAsignacion()]) })
 
 const addZona = async () => {
   if (!zonaNueva.value.trim()) return
@@ -52,5 +70,19 @@ const nombreZona = (id: string | null) => zonas.lista.value.find(z => z.id === i
       </li>
     </ul>
   </section>
+
+    <section v-if="camareros.length && mesas.lista.value.length" class="flex flex-col gap-3">
+      <h1 class="text-2xl font-semibold">Mesas asignadas</h1>
+      <p class="opacity-70">Solo cuenta cuando el modo de mesas es «asignado» (en Ajustes, para todo el local o por camarero o zona).</p>
+      <div v-for="c in camareros" :key="c.id" class="border border-default rounded-lg p-3 flex flex-col gap-2">
+        <strong>{{ c.apodo }}</strong>
+        <div class="flex flex-wrap gap-4">
+          <UCheckbox
+            v-for="m in mesas.lista.value" :key="m.id" :label="m.numero" :model-value="asignada(m.id, c.id)"
+            @update:model-value="(v: boolean | 'indeterminate') => asignar(m.id, c.id, v === true)"
+          />
+        </div>
+      </div>
+    </section>
   </div>
 </template>

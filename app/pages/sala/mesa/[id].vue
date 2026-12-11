@@ -8,7 +8,7 @@ interface Prod {
   estado: 'disponible' | 'agotado' | 'oculto', modificador_grupo: Grupo[]
 }
 interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[] }
-interface Linea { id: string, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, area: { nombre: string } | null }
+interface Linea { id: string, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, area: { nombre: string } | null }
 interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
 
 const route = useRoute()
@@ -33,6 +33,11 @@ const error = ref('')
 const claveEnvio = ref<string | null>(null)
 const anulando = ref<{ id: string, motivo: string } | null>(null)
 const preCuenta = ref(false)
+const nivel = ref<'total' | 'compartido' | 'ninguno'>('total')
+const creadaPor = ref<string | null>(null)
+const libres = ref<{ id: string, numero: string }[]>([])
+const mesasCuenta = ref<{ id: string, numero: string }[]>([])
+const destino = ref('')
 
 const cargarCarta = async () => {
   const [c, p, n, cartas] = await Promise.all([
@@ -55,9 +60,27 @@ const cargarMesa = async () => {
   mesa.value = m
   const { data: cm } = await $supabase.from('cuenta_mesa').select('cuenta_id').eq('mesa_id', mesaId).eq('abierta', true).maybeSingle()
   cuentaId.value = cm?.cuenta_id ?? null
-  if (!cuentaId.value) { comandas.value = []; return }
+
+  // Mesas libres (para juntar o mover) y nivel de acceso según el modo de mesas
+  const { data: todas } = await $supabase.from('mesa').select('id, numero, cuenta_mesa(abierta)').order('numero')
+  libres.value = (todas ?? []).filter(x => x.id !== mesaId && !(x.cuenta_mesa as { abierta: boolean }[]).some(c => c.abierta)).map(x => ({ id: x.id, numero: x.numero }))
+  if (!cuentaId.value) {
+    const { data: n } = await $supabase.rpc('mi_nivel_mesa', { p_mesa: mesaId })
+    nivel.value = (n as typeof nivel.value) ?? 'total'
+    comandas.value = []
+    mesasCuenta.value = []
+    return
+  }
+  const [{ data: n }, { data: cu }, { data: mc }] = await Promise.all([
+    $supabase.rpc('mis_niveles_cuentas', { p_cuentas: [cuentaId.value] }),
+    $supabase.from('cuenta').select('creada_por').eq('id', cuentaId.value).maybeSingle(),
+    $supabase.from('cuenta_mesa').select('mesa(id, numero)').eq('cuenta_id', cuentaId.value).eq('abierta', true)
+  ])
+  nivel.value = ((n as { nivel: string }[] | null)?.[0]?.nivel as typeof nivel.value) ?? 'total'
+  creadaPor.value = cu?.creada_por ?? null
+  mesasCuenta.value = (mc ?? []).map(x => x.mesa as unknown as { id: string, numero: string }).filter(Boolean)
   const { data } = await $supabase.from('comanda')
-    .select('id, numero, enviada_en, linea(id, nombre, precio, cantidad, nota, pase, estado, area(nombre))')
+    .select('id, numero, enviada_en, linea(id, autor_id, nombre, precio, cantidad, nota, pase, estado, area(nombre))')
     .eq('cuenta_id', cuentaId.value).order('numero')
   comandas.value = (data ?? []) as unknown as Comanda[]
 }
@@ -141,6 +164,18 @@ const cerrar = async () => {
   } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo cerrar' }
 }
 
+// «Compartido»: solo se modifica lo propio. «Asignado» y «abierto» dan acceso total a las mesas que ves.
+const puedoTocar = (l: Linea) => nivel.value === 'total' || (nivel.value === 'compartido' && l.autor_id === sesion.miembro?.id)
+const puedoCerrar = computed(() => nivel.value === 'total' || (nivel.value === 'compartido' && creadaPor.value === sesion.miembro?.id))
+const mesasAccion = async (accion: 'juntar' | 'separar' | 'mover', mesa: string, dest?: string) => {
+  error.value = ''
+  try {
+    await sesion.api('/api/cuentas/mesas', { cuentaId: cuentaId.value, accion, mesaId: mesa, destinoId: dest })
+    destino.value = ''
+    if (accion === 'mover' && dest) await navigateTo(`/sala/mesa/${dest}`)
+  } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo cambiar la mesa' }
+  await cargarMesa()
+}
 const lineasVivas = computed(() => comandas.value.flatMap(c => c.linea).filter(l => l.estado !== 'anulada'))
 const totalCuenta = computed(() => lineasVivas.value.reduce((s, l) => s + Number(l.precio) * l.cantidad, 0))
 const etiquetaEstado: Record<string, string> = {
@@ -149,7 +184,7 @@ const etiquetaEstado: Record<string, string> = {
 const euros = (n: number) => `${n.toFixed(2)} €`
 const retenidasPorPase = (c: Comanda) => {
   const m = new Map<number, string[]>()
-  for (const l of c.linea.filter(x => x.estado === 'retenida')) m.set(l.pase, [...(m.get(l.pase) ?? []), l.id])
+  for (const l of c.linea.filter(x => x.estado === 'retenida' && puedoTocar(x))) m.set(l.pase, [...(m.get(l.pase) ?? []), l.id])
   return [...m.entries()]
 }
 </script>
@@ -232,8 +267,8 @@ const retenidasPorPase = (c: Comanda) => {
             <span class="text-sm px-2 rounded-full bg-blue-100 text-blue-900">{{ etiquetaEstado[l.estado] }}</span>
           </div>
           <div class="flex gap-2">
-            <UButton v-if="l.estado === 'lista'" size="lg" color="success" @click="cambiar(l.id, 'servida')">Servido</UButton>
-            <UButton v-if="l.estado !== 'anulada'" size="lg" variant="ghost" color="error" @click="anulando = { id: l.id, motivo: '' }">Anular</UButton>
+            <UButton v-if="l.estado === 'lista' && puedoTocar(l)" size="lg" color="success" @click="cambiar(l.id, 'servida')">Servido</UButton>
+            <UButton v-if="l.estado !== 'anulada' && puedoTocar(l)" size="lg" variant="ghost" color="error" @click="anulando = { id: l.id, motivo: '' }">Anular</UButton>
           </div>
           <form v-if="anulando?.id === l.id" class="flex gap-2" @submit.prevent="cambiar(l.id, 'anulada', anulando.motivo)">
             <UInput v-model="anulando.motivo" class="flex-1" size="lg" placeholder="Motivo (obligatorio)" />
@@ -252,7 +287,19 @@ const retenidasPorPase = (c: Comanda) => {
           <div class="flex justify-between font-semibold border-t border-default pt-1"><span>Total (IVA incluido)</span><span>{{ euros(totalCuenta) }}</span></div>
           <p class="text-center text-sm opacity-70 pt-2">No válido como factura</p>
         </div>
-        <UButton size="xl" color="neutral" block @click="cerrar">Cerrar cuenta</UButton>
+        <div v-if="puedoCerrar" class="flex flex-col gap-2 border border-default rounded-xl p-3">
+          <p class="font-medium">Mesas de la cuenta: {{ mesasCuenta.map(m => m.numero).join(' + ') }}</p>
+          <div v-if="libres.length" class="flex gap-2">
+            <USelect v-model="destino" class="flex-1" size="xl" placeholder="Mesa libre" :items="libres.map(m => ({ label: `Mesa ${m.numero}`, value: m.id }))" />
+            <UButton size="xl" variant="outline" :disabled="!destino" @click="mesasAccion('juntar', destino)">Juntar</UButton>
+            <UButton size="xl" variant="outline" :disabled="!destino" @click="mesasAccion('mover', mesaId, destino)">Mover</UButton>
+          </div>
+          <div v-if="mesasCuenta.length > 1" class="flex flex-wrap gap-2">
+            <UButton v-for="m in mesasCuenta" :key="m.id" size="lg" variant="soft" color="warning" @click="mesasAccion('separar', m.id)">Separar mesa {{ m.numero }}</UButton>
+          </div>
+        </div>
+        <UButton v-if="puedoCerrar" size="xl" color="neutral" block @click="cerrar">Cerrar cuenta</UButton>
+        <p v-else class="text-center opacity-70">En este modo solo cierras tus propias cuentas.</p>
       </div>
     </section>
 

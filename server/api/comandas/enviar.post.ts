@@ -1,5 +1,5 @@
 import { enviarComandaSchema } from '~~/shared/schemas/servicio'
-import { clienteAdmin, requerirMiembro } from '../../utils/supabase'
+import { clienteAdmin, nivelCuenta, nivelMesa, requerirMiembro, sinAcceso } from '../../utils/supabase'
 
 interface Opcion { id: string, nombre: string, suplemento: number, grupo_id: string }
 interface Grupo { id: string, producto_id: string, obligatorio: boolean }
@@ -8,6 +8,13 @@ export default defineEventHandler(async (event) => {
   const yo = await requerirMiembro(event, 'comanda.crear')
   const cuerpo = enviarComandaSchema.parse(await readBody(event))
   const admin = clienteAdmin(event)
+
+  // Modo de mesas: en «asignado» no se puede pedir en mesas ajenas
+  if (cuerpo.cuentaId) {
+    if (await nivelCuenta(admin, yo.id, cuerpo.cuentaId) === 'ninguno') throw sinAcceso()
+  } else {
+    for (const m of cuerpo.mesaIds ?? []) if (await nivelMesa(admin, yo.id, m) === 'ninguno') throw sinAcceso()
+  }
 
   const productoIds = [...new Set(cuerpo.lineas.map(l => l.productoId))]
   const [{ data: productos }, { data: areas }, { data: grupos }] = await Promise.all([

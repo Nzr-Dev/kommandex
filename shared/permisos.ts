@@ -8,6 +8,7 @@ export const PERMISOS = [
   'linea.anular',
   'cuenta.cerrar',
   'cuenta.reabrir',
+  'mesas.juntar',
   'jornada.cerrar',
   'ventas.ver',
   'historial.ver',
@@ -23,7 +24,7 @@ export const PERMISOS = [
 export type Permiso = (typeof PERMISOS)[number]
 
 const GESTION: Permiso[] = [
-  'comanda.crear', 'linea.anular', 'cuenta.cerrar', 'cuenta.reabrir', 'jornada.cerrar',
+  'comanda.crear', 'linea.anular', 'cuenta.cerrar', 'cuenta.reabrir', 'mesas.juntar', 'jornada.cerrar',
   'ventas.ver', 'historial.ver', 'aviso.global', 'inventario.gestionar', 'reservas.gestionar'
 ]
 
@@ -31,7 +32,7 @@ const GESTION: Permiso[] = [
 export const PERMISOS_POR_ROL: Record<Rol, readonly Permiso[]> = {
   administrador: PERMISOS,
   encargado: GESTION,
-  camarero: ['comanda.crear', 'cuenta.cerrar', 'reservas.gestionar'],
+  camarero: ['comanda.crear', 'cuenta.cerrar', 'mesas.juntar', 'reservas.gestionar'],
   preparacion: ['pantalla.ver']
 }
 

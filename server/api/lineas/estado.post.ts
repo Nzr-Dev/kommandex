@@ -1,6 +1,6 @@
 import { puede } from '~~/shared/permisos'
 import { cambiarEstadoSchema } from '~~/shared/schemas/servicio'
-import { clienteAdmin, requerirMiembro } from '../../utils/supabase'
+import { clienteAdmin, nivelCuenta, requerirMiembro, sinAcceso } from '../../utils/supabase'
 
 const prohibido = (m: string) => createError({ statusCode: 403, statusMessage: m })
 
@@ -9,8 +9,16 @@ export default defineEventHandler(async (event) => {
   const { lineaId, estado, motivo } = cambiarEstadoSchema.parse(await readBody(event))
   const admin = clienteAdmin(event)
 
-  const { data: linea } = await admin.from('linea').select('id, estado, area_id, autor_id, negocio_id').eq('id', lineaId).eq('negocio_id', yo.negocio_id).maybeSingle()
+  const { data: linea } = await admin.from('linea').select('id, estado, area_id, autor_id, negocio_id, comanda(cuenta_id)').eq('id', lineaId).eq('negocio_id', yo.negocio_id).maybeSingle()
   if (!linea) throw createError({ statusCode: 404, statusMessage: 'Línea no encontrada' })
+
+  // Modo de mesas: en «compartido» solo se modifica lo propio; en «asignado», solo las mesas propias
+  const exigirPropiedad = async () => {
+    const cuentaId = (linea.comanda as unknown as { cuenta_id: string } | null)?.cuenta_id
+    const nivel = cuentaId ? await nivelCuenta(admin, yo.id, cuentaId) : 'ninguno'
+    if (nivel === 'ninguno') throw sinAcceso()
+    if (nivel === 'compartido' && linea.autor_id !== yo.id) throw prohibido('En este modo solo puedes modificar lo tuyo')
+  }
 
   if (estado === 'en_preparacion' || estado === 'lista') {
     // Preparación: solo las áreas que tiene asignadas. Encargado y administrador, todas.
@@ -21,12 +29,14 @@ export default defineEventHandler(async (event) => {
     }
   } else if (estado === 'pendiente' || estado === 'servida') {
     if (!puede(yo.rol, 'comanda.crear')) throw prohibido('Sin permiso') // marchar y servir
+    await exigirPropiedad()
   } else if (estado === 'anulada') {
     const esAutorSinEmpezar = linea.autor_id === yo.id && ['pendiente', 'retenida'].includes(linea.estado)
     if (!puede(yo.rol, 'linea.anular') && !(puede(yo.rol, 'comanda.crear') && esAutorSinEmpezar)) {
       throw prohibido('No puedes anular esta línea')
     }
     if (!motivo) throw createError({ statusCode: 400, statusMessage: 'Anular exige un motivo' })
+    await exigirPropiedad()
   } else {
     throw prohibido('Estado no permitido')
   }

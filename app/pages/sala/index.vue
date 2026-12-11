@@ -5,7 +5,7 @@ interface MesaFila {
   cuenta_mesa: { abierta: boolean, cuenta_id: string }[]
 }
 interface ListaFila {
-  id: string, nombre: string, cantidad: number, area_id: string | null
+  id: string, nombre: string, cantidad: number, area_id: string | null, autor_id: string | null
   area: { nombre: string } | null
   comanda: { cuenta_id: string, cuenta: { cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
@@ -16,16 +16,22 @@ const mesas = ref<MesaFila[]>([])
 const zonas = ref<{ id: string, nombre: string }[]>([])
 const listas = ref<ListaFila[]>([])
 const error = ref('')
+const niveles = ref<Record<string, string>>({})
 
 const cargar = async () => {
   const [m, z, l] = await Promise.all([
     $supabase.from('mesa').select('id, numero, tipo, zona_id, cuenta_mesa(abierta, cuenta_id)').order('numero'),
     $supabase.from('zona').select('id, nombre').order('orden'),
-    $supabase.from('linea').select('id, nombre, cantidad, area_id, area(nombre), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').eq('estado', 'lista')
+    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, area(nombre), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').eq('estado', 'lista')
   ])
   mesas.value = (m.data ?? []) as unknown as MesaFila[]
   zonas.value = z.data ?? []
   listas.value = (l.data ?? []) as unknown as ListaFila[]
+  const cuentas = [...new Set(listas.value.map(x => x.comanda?.cuenta_id).filter((x): x is string => !!x))]
+  if (cuentas.length) {
+    const { data: n } = await $supabase.rpc('mis_niveles_cuentas', { p_cuentas: cuentas })
+    niveles.value = Object.fromEntries(((n ?? []) as { cuenta_id: string, nivel: string }[]).map(x => [x.cuenta_id, x.nivel]))
+  }
 }
 onMounted(cargar)
 const { estado } = useTiempoReal(cargar)
@@ -33,7 +39,7 @@ const { estado } = useTiempoReal(cargar)
 const ocupada = (m: MesaFila) => m.cuenta_mesa.some(c => c.abierta)
 const avisosDe = (m: MesaFila) => {
   const cuentaId = m.cuenta_mesa.find(c => c.abierta)?.cuenta_id
-  return cuentaId ? listas.value.filter(l => l.comanda?.cuenta_id === cuentaId).length : 0
+  return cuentaId ? avisos.value.filter(a => a.cuentaId === cuentaId).reduce((n, a) => n + a.ids.length, 0) : 0
 }
 const grupos = computed(() => {
   const g = zonas.value.map(z => ({ id: z.id, nombre: z.nombre, mesas: mesas.value.filter(m => m.zona_id === z.id && m.tipo === 'mesa') }))
@@ -44,11 +50,13 @@ const grupos = computed(() => {
 
 // Avisos: «Mesa 5: bebidas listas». Un toque los marca como servidos.
 const avisos = computed(() => {
-  const mapa = new Map<string, { clave: string, texto: string, ids: string[] }>()
-  for (const l of listas.value) {
+  const mapa = new Map<string, { clave: string, cuentaId: string, texto: string, ids: string[] }>()
+  // Aviso solo de lo que puedes servir: lo propio en «compartido», todo en «abierto» o mesas asignadas
+  const mio = (l: ListaFila) => niveles.value[l.comanda?.cuenta_id ?? ''] === 'total' || l.autor_id === sesion.miembro?.id
+  for (const l of listas.value.filter(mio)) {
     const mesasTxt = (l.comanda?.cuenta?.cuenta_mesa ?? []).map(c => c.mesa?.numero).filter(Boolean).join('+')
     const clave = `${l.comanda?.cuenta_id}|${l.area_id}`
-    const a = mapa.get(clave) ?? { clave, texto: `Mesa ${mesasTxt}: ${l.area?.nombre ?? 'pedido'} listo`, ids: [] }
+    const a = mapa.get(clave) ?? { clave, cuentaId: l.comanda?.cuenta_id ?? '', texto: `Mesa ${mesasTxt}: ${l.area?.nombre ?? 'pedido'} listo`, ids: [] }
     a.ids.push(l.id)
     mapa.set(clave, a)
   }

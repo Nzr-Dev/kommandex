@@ -28,5 +28,12 @@ export const cambiarEstadoSchema = z.object({
 
 export const cuentaSchema = z.object({ cuentaId: z.string().uuid(), reabrir: z.boolean().default(false) })
 
+export const mesasCuentaSchema = z.object({
+  cuentaId: z.string().uuid(),
+  accion: z.enum(['juntar', 'separar', 'mover']),
+  mesaId: z.string().uuid(),
+  destinoId: z.string().uuid().optional()
+}).refine(d => d.accion !== 'mover' || d.destinoId, { message: 'Falta la mesa de destino' })
+
 export type LineaNueva = z.infer<typeof lineaNuevaSchema>
 export type EnviarComanda = z.infer<typeof enviarComandaSchema>

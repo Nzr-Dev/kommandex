@@ -8,10 +8,47 @@ const form = reactive({
   nombre: '', modo_mesas: 'abierto', cierre_automatico_hora: '',
   nombres_roles: {} as Partial<Record<Rol, string>>
 })
+interface Excepcion { id: string, miembro_id: string | null, zona_id: string | null, modo: string }
+const excepciones = ref<Excepcion[]>([])
+const camareros = ref<{ id: string, apodo: string }[]>([])
+const zonas = ref<{ id: string, nombre: string }[]>([])
+const nueva = reactive({ tipo: 'camarero' as 'camarero' | 'zona', destino: '', modo: 'asignado' })
+const MODOS = [
+  { label: 'Abierto', value: 'abierto' },
+  { label: 'Compartido', value: 'compartido' },
+  { label: 'Asignado', value: 'asignado' }
+]
+const cargarExcepciones = async () => {
+  const [e, c, z] = await Promise.all([
+    $supabase.from('modo_mesas_excepcion').select('*'),
+    $supabase.from('miembro').select('id, apodo').eq('rol', 'camarero'),
+    $supabase.from('zona').select('id, nombre')
+  ])
+  excepciones.value = e.data ?? []
+  camareros.value = c.data ?? []
+  zonas.value = z.data ?? []
+}
+const addExcepcion = async () => {
+  if (!nueva.destino) return
+  const { error: e } = await $supabase.from('modo_mesas_excepcion').insert({
+    negocio_id: sesion.miembro?.negocio_id,
+    miembro_id: nueva.tipo === 'camarero' ? nueva.destino : null,
+    zona_id: nueva.tipo === 'zona' ? nueva.destino : null,
+    modo: nueva.modo
+  })
+  error.value = e?.message ?? ''
+  nueva.destino = ''
+  await cargarExcepciones()
+}
+const borrarExcepcion = async (id: string) => { await $supabase.from('modo_mesas_excepcion').delete().eq('id', id); await cargarExcepciones() }
+const quien = (x: Excepcion) => x.miembro_id
+  ? `Camarero ${camareros.value.find(c => c.id === x.miembro_id)?.apodo ?? ''}`
+  : `Zona ${zonas.value.find(z => z.id === x.zona_id)?.nombre ?? ''}`
 const mensaje = ref('')
 const error = ref('')
 
 onMounted(async () => {
+  void cargarExcepciones()
   const { data } = await $supabase.from('negocio').select('*').maybeSingle()
   if (!data) return
   form.nombre = data.nombre
@@ -50,6 +87,26 @@ const guardar = async () => {
           { label: 'Asignado: cada camarero solo ve sus mesas', value: 'asignado' }
         ]"
       />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <h2 class="font-medium">Excepciones al modo de mesas</h2>
+      <p class="opacity-70">Un camarero o una zona pueden tener un modo distinto. El del camarero manda sobre el de la zona.</p>
+      <ul class="flex flex-col gap-2">
+        <li v-for="x in excepciones" :key="x.id" class="flex items-center gap-2 border border-default rounded-lg p-2">
+          <span class="flex-1">{{ quien(x) }}: <strong>{{ x.modo }}</strong></span>
+          <UButton variant="ghost" color="error" aria-label="Quitar excepción" @click="borrarExcepcion(x.id)">✕</UButton>
+        </li>
+      </ul>
+      <div class="grid grid-cols-2 gap-2">
+        <USelect v-model="nueva.tipo" size="xl" :items="[{ label: 'Camarero', value: 'camarero' }, { label: 'Zona', value: 'zona' }]" @update:model-value="nueva.destino = ''" />
+        <USelect
+          v-model="nueva.destino" size="xl" placeholder="Elegir"
+          :items="nueva.tipo === 'camarero' ? camareros.map(c => ({ label: c.apodo, value: c.id })) : zonas.map(z => ({ label: z.nombre, value: z.id }))"
+        />
+        <USelect v-model="nueva.modo" size="xl" :items="MODOS" />
+        <UButton size="xl" variant="outline" :disabled="!nueva.destino" @click="addExcepcion">Añadir excepción</UButton>
+      </div>
     </div>
 
     <div class="flex flex-col gap-2">
