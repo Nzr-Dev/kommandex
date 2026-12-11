@@ -1,0 +1,15 @@
+/* Paleta Kommandex: azul marino, blanco y tonos de azul */
+:root {
+  --kx-marino: #0b1f3a;
+  --kx-azul: #1e5fbf;
+  --kx-azul-claro: #e4edf9;
+  --kx-fondo: #ffffff;
+  --kx-texto: #0b1f3a;
+  --kx-tap: 48px; /* tamaño mínimo de toque */
+}
+.dark {
+  --kx-fondo: #0b1f3a;
+  --kx-texto: #ffffff;
+  --kx-azul-claro: #14315c;
+}
+body { background: var(--kx-fondo); color: var(--kx-texto); }
