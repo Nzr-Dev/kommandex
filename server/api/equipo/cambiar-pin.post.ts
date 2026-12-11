@@ -1,10 +1,12 @@
 import { cambiarPinSchema } from '~~/shared/schemas/acceso'
+import { prohibirEnDemo } from '../../utils/demo'
 import { claveDePin, clienteAdmin, requerirMiembro } from '../../utils/supabase'
 
 export default defineEventHandler(async (event) => {
   const yo = await requerirMiembro(event, 'equipo.gestionar')
   const { miembroId, pin } = cambiarPinSchema.parse(await readBody(event))
   const admin = clienteAdmin(event)
+  await prohibirEnDemo(admin, yo.negocio_id)
 
   const { data: m } = await admin.from('miembro').select('usuario, negocio_id, rol').eq('id', miembroId).maybeSingle()
   if (!m || m.negocio_id !== yo.negocio_id || m.rol === 'administrador') {

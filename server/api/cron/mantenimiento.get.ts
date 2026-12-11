@@ -1,3 +1,4 @@
+import { asegurarDemo } from '../../utils/demo'
 import { clienteAdmin } from '../../utils/supabase'
 
 // Tarea diaria de Vercel: mantiene activo el proyecto de Supabase (el plan gratuito se pausa
@@ -11,5 +12,7 @@ export default defineEventHandler(async (event) => {
   const { error } = await admin.from('negocio').select('id', { head: true, count: 'exact' })
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   const { data } = await admin.rpc('cierre_automatico')
+  const { data: demo } = await admin.from('negocio').select('id').eq('es_demo', true).maybeSingle()
+  if (demo) await asegurarDemo(event, admin, true) // la demo amanece limpia cada día
   return { ok: true, jornadasCerradas: data ?? 0 }
 })

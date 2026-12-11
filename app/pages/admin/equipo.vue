@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { crearEmpleadoSchema } from '~~/shared/schemas/acceso'
-import { NOMBRES_ROL_POR_DEFECTO, type Rol } from '~~/shared/permisos'
+import type { Rol } from '~~/shared/permisos'
 
 definePageMeta({ layout: 'admin', middleware: 'rol', roles: ['administrador'] })
 interface Fila { id: string, usuario: string, apodo: string, rol: Rol, activo: boolean }
@@ -60,7 +60,8 @@ const marcarArea = async (m: string, a: string, on: boolean) => {
   error.value = e?.message ?? ''
   await cargar()
 }
-const nombreRol = (r: Rol) => NOMBRES_ROL_POR_DEFECTO[r]
+const { nombreRol, cargar: cargarNombres } = useNombresRol()
+onMounted(cargarNombres)
 </script>
 
 <template>

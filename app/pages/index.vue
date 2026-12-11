@@ -16,9 +16,10 @@ onMounted(async () => {
     <BaseLogoKommandex :tamano="96" />
     <h1 class="text-3xl font-semibold">{{ t('app.nombre') }}</h1>
     <p class="max-w-prose opacity-80">{{ t('app.lema') }}</p>
-    <div class="flex gap-3">
+    <div class="flex flex-wrap justify-center gap-3">
       <UButton to="/entrar" size="xl">Entrar</UButton>
       <UButton to="/registro" size="xl" variant="outline">Crear un negocio</UButton>
+      <UButton to="/demo" size="xl" variant="ghost">Probar la demo</UButton>
     </div>
   </main>
 </template>

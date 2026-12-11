@@ -1,10 +1,12 @@
 import { crearEmpleadoSchema } from '~~/shared/schemas/acceso'
+import { prohibirEnDemo } from '../../utils/demo'
 import { claveDePin, clienteAdmin, correoInterno, requerirMiembro } from '../../utils/supabase'
 
 export default defineEventHandler(async (event) => {
   const yo = await requerirMiembro(event, 'equipo.gestionar')
   const cuerpo = crearEmpleadoSchema.parse(await readBody(event))
   const admin = clienteAdmin(event)
+  await prohibirEnDemo(admin, yo.negocio_id)
 
   const { data: negocio } = await admin.from('negocio').select('codigo_local').eq('id', yo.negocio_id).single()
   if (!negocio) throw createError({ statusCode: 404, statusMessage: 'Negocio no encontrado' })

@@ -14,6 +14,8 @@ interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea
 const route = useRoute()
 const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
+const cola = useColaEnvios()
+const aviso = ref('')
 const mesaId = route.params.id as string
 // Mesas que se juntan con esta al abrir la cuenta (?con=id1,id2)
 const con = computed(() => String(route.query.con ?? '').split(',').filter(x => /^[0-9a-f-]{36}$/.test(x)))
@@ -129,24 +131,40 @@ const enviar = async () => {
   enviando.value = true
   error.value = ''
   claveEnvio.value ||= crypto.randomUUID() // el reintento reutiliza la clave: no duplica la comanda
-  try {
-    await sesion.api('/api/comandas/enviar', {
-      cuentaId: cuentaId.value ?? undefined,
-      mesaIds: cuentaId.value ? undefined : [mesaId, ...con.value],
-      etiqueta: !cuentaId.value && etiqueta.value ? etiqueta.value : undefined,
-      comensales: !cuentaId.value && comensales.value ? Number(comensales.value) : undefined,
-      claveUnica: claveEnvio.value,
-      lineas: carrito.value.map(i => ({
-        productoId: i.producto.id, cantidad: i.cantidad, nota: i.nota || undefined, pase: i.pase, opcionIds: i.opciones.map(o => o.id)
-      }))
-    })
+  const cuerpo = {
+    cuentaId: cuentaId.value ?? undefined,
+    mesaIds: cuentaId.value ? undefined : [mesaId, ...con.value],
+    etiqueta: !cuentaId.value && etiqueta.value ? etiqueta.value : undefined,
+    comensales: !cuentaId.value && comensales.value ? Number(comensales.value) : undefined,
+    claveUnica: claveEnvio.value,
+    lineas: carrito.value.map(i => ({
+      productoId: i.producto.id, cantidad: i.cantidad, nota: i.nota || undefined, pase: i.pase, opcionIds: i.opciones.map(o => o.id)
+    }))
+  }
+  let enviado = false
+  const terminar = async () => {
     claveEnvio.value = null
     carrito.value = []
     pestana.value = 'cuenta'
     await cargarMesa()
+  }
+  try {
+    if (!navigator.onLine) throw new Error('sin conexión')
+    await sesion.api('/api/comandas/enviar', cuerpo)
+    enviado = true
   } catch (e) {
-    error.value = `${(e as { statusMessage?: string }).statusMessage ?? 'No se pudo enviar'}. Puedes reintentar: no se duplicará.`
+    if (esErrorDeRed(e)) {
+      // Sin red: se guarda en el dispositivo y se envía sola al volver la conexión
+      cola.encolar(mesa.value?.numero ?? '', cuerpo)
+      aviso.value = 'Sin conexión: la comanda está guardada y se enviará sola al volver la red.'
+      claveEnvio.value = null
+      carrito.value = []
+      pestana.value = 'cuenta'
+    } else {
+      error.value = `${(e as { statusMessage?: string }).statusMessage ?? 'No se pudo enviar'}. Puedes reintentar: no se duplicará.`
+    }
   } finally { enviando.value = false }
+  if (enviado) await terminar()
 }
 
 const cambiar = async (lineaId: string, est: string, motivo?: string) => {
@@ -196,6 +214,7 @@ const retenidasPorPase = (c: Comanda) => {
     <h2 class="text-2xl font-semibold">Mesa {{ [mesa?.numero, ...(cuentaId ? [] : con.map(id => libres.find(l => l.id === id)?.numero))].filter(Boolean).join(' + ') }}</h2>
     <p v-if="estado === 'caido'" class="rounded-lg bg-amber-100 text-amber-900 p-2 text-center" role="status">Sin conexión. Reconectando…</p>
     <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>
+    <p v-if="aviso" role="status" class="rounded-lg border border-amber-500 p-2">{{ aviso }}</p>
 
     <div class="grid grid-cols-3 gap-2">
       <UButton size="xl" :variant="pestana === 'carta' ? 'solid' : 'outline'" block @click="pestana = 'carta'">Carta</UButton>

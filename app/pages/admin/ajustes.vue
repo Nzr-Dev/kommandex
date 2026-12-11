@@ -57,6 +57,7 @@ onMounted(async () => {
   form.nombres_roles = { ...data.nombres_roles }
 })
 
+const { cargar: cargarNombres } = useNombresRol()
 const guardar = async () => {
   mensaje.value = error.value = ''
   const nombres = Object.fromEntries(Object.entries(form.nombres_roles).filter(([, v]) => v && v.trim()))
@@ -67,7 +68,10 @@ const guardar = async () => {
     nombres_roles: nombres
   }).eq('id', sesion.miembro?.negocio_id ?? '')
   if (e) error.value = e.message
-  else mensaje.value = 'Guardado'
+  else {
+    mensaje.value = 'Guardado'
+    await cargarNombres()
+  }
 }
 </script>
 
