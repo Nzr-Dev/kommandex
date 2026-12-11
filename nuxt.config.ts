@@ -12,6 +12,7 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     supabaseServiceKey: '',
+    pinSecret: '',
     public: {
       supabaseUrl: '',
       supabaseAnonKey: ''
@@ -29,7 +30,7 @@ export default defineNuxtConfig({
       background_color: '#0b1f3a',
       icons: [{ src: '/logo/kommandex.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
     },
-    workbox: { navigateFallback: '/' },
+    generateSW: { navigateFallback: '/' },
     devOptions: { enabled: false }
   },
   typescript: { strict: true }
