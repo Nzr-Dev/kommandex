@@ -15,6 +15,8 @@ const route = useRoute()
 const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
 const mesaId = route.params.id as string
+// Mesas que se juntan con esta al abrir la cuenta (?con=id1,id2)
+const con = computed(() => String(route.query.con ?? '').split(',').filter(x => /^[0-9a-f-]{36}$/.test(x)))
 
 const mesa = ref<{ numero: string } | null>(null)
 const cuentaId = ref<string | null>(null)
@@ -130,7 +132,7 @@ const enviar = async () => {
   try {
     await sesion.api('/api/comandas/enviar', {
       cuentaId: cuentaId.value ?? undefined,
-      mesaIds: cuentaId.value ? undefined : [mesaId],
+      mesaIds: cuentaId.value ? undefined : [mesaId, ...con.value],
       etiqueta: !cuentaId.value && etiqueta.value ? etiqueta.value : undefined,
       comensales: !cuentaId.value && comensales.value ? Number(comensales.value) : undefined,
       claveUnica: claveEnvio.value,
@@ -191,7 +193,7 @@ const retenidasPorPase = (c: Comanda) => {
 
 <template>
   <div class="flex flex-col gap-4">
-    <h2 class="text-2xl font-semibold">Mesa {{ mesa?.numero }}</h2>
+    <h2 class="text-2xl font-semibold">Mesa {{ [mesa?.numero, ...(cuentaId ? [] : con.map(id => libres.find(l => l.id === id)?.numero))].filter(Boolean).join(' + ') }}</h2>
     <p v-if="estado === 'caido'" class="rounded-lg bg-amber-100 text-amber-900 p-2 text-center" role="status">Sin conexión. Reconectando…</p>
     <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { ItemMapa } from '~/components/sala/SalaMapa.vue'
+
 definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
 interface MesaFila {
   id: string, numero: string, tipo: string, zona_id: string | null
@@ -17,13 +19,20 @@ const zonas = ref<{ id: string, nombre: string }[]>([])
 const listas = ref<ListaFila[]>([])
 const error = ref('')
 const niveles = ref<Record<string, string>>({})
+interface PM { mesa_id: string, x: number, y: number, ancho: number, alto: number, forma: 'cuadrada' | 'redonda' | 'rectangular' }
+const plano = ref<PM[]>([])
+const vista = ref<'lista' | 'mapa'>('mapa')
+const juntando = ref(false)
+const elegidas = ref<string[]>([])
 
 const cargar = async () => {
-  const [m, z, l] = await Promise.all([
+  const [m, z, l, p] = await Promise.all([
     $supabase.from('mesa').select('id, numero, tipo, zona_id, cuenta_mesa(abierta, cuenta_id)').order('numero'),
     $supabase.from('zona').select('id, nombre').order('orden'),
-    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, area(nombre), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').eq('estado', 'lista')
+    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, area(nombre), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').eq('estado', 'lista'),
+    $supabase.from('perfil_salon').select('perfil_mesa(mesa_id, x, y, ancho, alto, forma)').eq('activo', true).maybeSingle()
   ])
+  plano.value = ((p.data?.perfil_mesa ?? []) as PM[]).map(x => ({ ...x, x: Number(x.x), y: Number(x.y), ancho: Number(x.ancho), alto: Number(x.alto) }))
   mesas.value = (m.data ?? []) as unknown as MesaFila[]
   zonas.value = z.data ?? []
   listas.value = (l.data ?? []) as unknown as ListaFila[]
@@ -33,8 +42,49 @@ const cargar = async () => {
     niveles.value = Object.fromEntries(((n ?? []) as { cuenta_id: string, nivel: string }[]).map(x => [x.cuenta_id, x.nivel]))
   }
 }
-onMounted(cargar)
+onMounted(async () => {
+  vista.value = (localStorage.getItem('kx-vista') as typeof vista.value) ?? 'mapa'
+  await cargar()
+})
+watch(vista, v => localStorage.setItem('kx-vista', v))
 const { estado } = useTiempoReal(cargar)
+
+const cuentaDe = (id: string) => mesas.value.find(m => m.id === id)?.cuenta_mesa.find(c => c.abierta)?.cuenta_id ?? null
+const items = computed<ItemMapa[]>(() => plano.value.flatMap((p) => {
+  const m = mesas.value.find(x => x.id === p.mesa_id)
+  if (!m) return [] // no la ves (modo asignado) o no existe
+  const cuenta = cuentaDe(m.id)
+  const compartidas = cuenta ? mesas.value.filter(x => cuentaDe(x.id) === cuenta).length : 0
+  return [{
+    mesaId: m.id, numero: m.numero, x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, forma: p.forma,
+    ocupada: !!cuenta, avisos: avisosDe(m), grupo: compartidas > 1 ? cuenta : null, seleccionada: elegidas.value.includes(m.id)
+  }]
+}))
+
+const tocarMesa = async (id: string) => {
+  if (!juntando.value) return navigateTo(`/sala/mesa/${id}`)
+  elegidas.value = elegidas.value.includes(id) ? elegidas.value.filter(x => x !== id) : [...elegidas.value, id]
+}
+const cancelarJuntar = () => { juntando.value = false; elegidas.value = [] }
+const confirmarJuntar = async () => {
+  error.value = ''
+  const ocupadas = elegidas.value.filter(id => cuentaDe(id))
+  if (elegidas.value.length < 2) { error.value = 'Elige al menos dos mesas'; return }
+  if (ocupadas.length > 1) { error.value = 'Solo puedes juntar una cuenta con mesas libres'; return }
+  const libres = elegidas.value.filter(id => !cuentaDe(id))
+  if (!ocupadas.length) {
+    // Todas libres: la cuenta nace con varias mesas al enviar la primera comanda
+    const [primera, ...resto] = libres
+    cancelarJuntar()
+    return navigateTo(`/sala/mesa/${primera}?con=${resto.join(',')}`)
+  }
+  const cuentaId = cuentaDe(ocupadas[0]!)
+  try {
+    for (const mesaId of libres) await sesion.api('/api/cuentas/mesas', { cuentaId, accion: 'juntar', mesaId })
+    cancelarJuntar()
+  } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo juntar' }
+  await cargar()
+}
 
 const ocupada = (m: MesaFila) => m.cuenta_mesa.some(c => c.abierta)
 const avisosDe = (m: MesaFila) => {
@@ -81,7 +131,24 @@ const servir = async (ids: string[]) => {
       <UButton v-for="a in avisos" :key="a.clave" size="xl" color="success" block @click="servir(a.ids)">{{ a.texto }} · tocar al servir</UButton>
     </section>
 
-    <section v-for="g in grupos" :key="g.id" class="flex flex-col gap-2">
+    <div v-if="plano.length" class="grid grid-cols-2 gap-2">
+      <UButton size="xl" :variant="vista === 'mapa' ? 'solid' : 'outline'" block @click="vista = 'mapa'">Mapa</UButton>
+      <UButton size="xl" :variant="vista === 'lista' ? 'solid' : 'outline'" block @click="vista = 'lista'">Lista</UButton>
+    </div>
+
+    <section v-if="plano.length && vista === 'mapa'" class="flex flex-col gap-3">
+      <SalaMapa :items="items" @tocar="tocarMesa" />
+      <div v-if="!juntando"><UButton size="xl" variant="outline" block @click="juntando = true">Juntar mesas</UButton></div>
+      <div v-else class="flex flex-col gap-2">
+        <p class="text-center">Toca las mesas que quieres juntar ({{ elegidas.length }} elegidas).</p>
+        <div class="grid grid-cols-2 gap-2">
+          <UButton size="xl" variant="outline" block @click="cancelarJuntar">Cancelar</UButton>
+          <UButton size="xl" block :disabled="elegidas.length < 2" @click="confirmarJuntar">Juntar</UButton>
+        </div>
+      </div>
+    </section>
+
+    <section v-for="g in (vista === 'lista' || !plano.length) ? grupos : []" :key="g.id" class="flex flex-col gap-2">
       <h2 class="font-semibold">{{ g.nombre }}</h2>
       <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
         <NuxtLink
@@ -94,6 +161,6 @@ const servir = async (ids: string[]) => {
         </NuxtLink>
       </div>
     </section>
-    <p v-if="!grupos.length" class="opacity-70 text-center">Aún no hay mesas. El administrador las crea en Administración → Mesas.</p>
+    <p v-if="!grupos.length && !plano.length" class="opacity-70 text-center">Aún no hay mesas. El administrador las crea en Administración → Mesas.</p>
   </div>
 </template>
