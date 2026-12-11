@@ -2,8 +2,7 @@ overrides:
   typescript: 5.9.3
 
 allowBuilds:
-  '@parcel/watcher': true
   esbuild: true
-  sharp: true
+  supabase: true
   unrs-resolver: true
   vue-demi: true
