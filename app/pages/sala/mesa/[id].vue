@@ -1,0 +1,280 @@
+<script setup lang="ts">
+definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
+
+interface Opcion { id: string, nombre: string, suplemento: number }
+interface Grupo { id: string, nombre: string, obligatorio: boolean, modificador_opcion: Opcion[] }
+interface Prod {
+  id: string, nombre: string, precio: number, imagen: string | null, categoria_id: string | null
+  estado: 'disponible' | 'agotado' | 'oculto', modificador_grupo: Grupo[]
+}
+interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[] }
+interface Linea { id: string, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, area: { nombre: string } | null }
+interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
+
+const route = useRoute()
+const { $supabase } = useNuxtApp()
+const sesion = useSesionStore()
+const mesaId = route.params.id as string
+
+const mesa = ref<{ numero: string } | null>(null)
+const cuentaId = ref<string | null>(null)
+const comandas = ref<Comanda[]>([])
+const categorias = ref<{ id: string, nombre: string }[]>([])
+const productos = ref<Prod[]>([])
+const notas = ref<{ id: string, texto: string }[]>([])
+const pestana = ref<'carta' | 'pedido' | 'cuenta'>('carta')
+const categoria = ref<string>('')
+const carrito = ref<Item[]>([])
+const eligiendo = ref<{ producto: Prod, elegidas: Record<string, string[]> } | null>(null)
+const etiqueta = ref('')
+const comensales = ref('')
+const enviando = ref(false)
+const error = ref('')
+const claveEnvio = ref<string | null>(null)
+const anulando = ref<{ id: string, motivo: string } | null>(null)
+const preCuenta = ref(false)
+
+const cargarCarta = async () => {
+  const [c, p, n, cartas] = await Promise.all([
+    $supabase.from('categoria').select('id, nombre').order('orden'),
+    $supabase.from('producto').select('id, nombre, precio, imagen, categoria_id, estado, modificador_grupo(id, nombre, obligatorio, modificador_opcion(id, nombre, suplemento))').neq('estado', 'oculto').order('orden'),
+    $supabase.from('nota_rapida').select('id, texto').order('texto'),
+    $supabase.from('carta').select('id, carta_producto(producto_id)').eq('activa', true)
+  ])
+  categorias.value = c.data ?? []
+  notas.value = n.data ?? []
+  let lista = (p.data ?? []) as unknown as Prod[]
+  const permitidos = new Set((cartas.data ?? []).flatMap(x => (x.carta_producto as { producto_id: string }[]).map(y => y.producto_id)))
+  if (cartas.data?.length) lista = lista.filter(x => permitidos.has(x.id))
+  productos.value = lista
+  categoria.value ||= categorias.value[0]?.id ?? ''
+}
+
+const cargarMesa = async () => {
+  const { data: m } = await $supabase.from('mesa').select('numero').eq('id', mesaId).maybeSingle()
+  mesa.value = m
+  const { data: cm } = await $supabase.from('cuenta_mesa').select('cuenta_id').eq('mesa_id', mesaId).eq('abierta', true).maybeSingle()
+  cuentaId.value = cm?.cuenta_id ?? null
+  if (!cuentaId.value) { comandas.value = []; return }
+  const { data } = await $supabase.from('comanda')
+    .select('id, numero, enviada_en, linea(id, nombre, precio, cantidad, nota, pase, estado, area(nombre))')
+    .eq('cuenta_id', cuentaId.value).order('numero')
+  comandas.value = (data ?? []) as unknown as Comanda[]
+}
+
+onMounted(async () => { await Promise.all([cargarCarta(), cargarMesa()]) })
+const { estado } = useTiempoReal(cargarMesa)
+
+const visibles = computed(() => productos.value.filter(p => !categoria.value || p.categoria_id === categoria.value || !categorias.value.length))
+const claveItem = (p: Prod, ops: Opcion[], nota: string, pase: number) => `${p.id}|${ops.map(o => o.id).sort().join(',')}|${nota}|${pase}`
+
+const anadir = (p: Prod, ops: Opcion[] = []) => {
+  const clave = claveItem(p, ops, '', 1)
+  const ya = carrito.value.find(i => i.clave === clave)
+  if (ya) ya.cantidad++
+  else carrito.value.push({ clave, producto: p, cantidad: 1, nota: '', pase: 1, opciones: ops })
+}
+const tocar = (p: Prod) => {
+  if (p.estado === 'agotado') return
+  if (p.modificador_grupo.length) eligiendo.value = { producto: p, elegidas: {} }
+  else anadir(p)
+}
+const confirmarOpciones = () => {
+  const e = eligiendo.value
+  if (!e) return
+  const faltan = e.producto.modificador_grupo.some(g => g.obligatorio && !e.elegidas[g.id]?.length)
+  if (faltan) { error.value = 'Elige una opción en los grupos obligatorios'; return }
+  const ops = e.producto.modificador_grupo.flatMap(g => g.modificador_opcion.filter(o => e.elegidas[g.id]?.includes(o.id)))
+  anadir(e.producto, ops)
+  eligiendo.value = null
+  error.value = ''
+}
+const elegir = (g: Grupo, o: Opcion) => {
+  const e = eligiendo.value
+  if (e) e.elegidas[g.id] = [o.id] // una opción por grupo
+}
+const precioItem = (i: Item) => (Number(i.producto.precio) + i.opciones.reduce((s, o) => s + Number(o.suplemento), 0)) * i.cantidad
+const totalPedido = computed(() => carrito.value.reduce((s, i) => s + precioItem(i), 0))
+const unidades = computed(() => carrito.value.reduce((s, i) => s + i.cantidad, 0))
+const quitar = (i: Item) => { i.cantidad--; if (i.cantidad <= 0) carrito.value = carrito.value.filter(x => x !== i) }
+const notaRapida = (i: Item, t: string) => { i.nota = i.nota ? `${i.nota}, ${t}` : t }
+
+const enviar = async () => {
+  if (!carrito.value.length || enviando.value) return
+  enviando.value = true
+  error.value = ''
+  claveEnvio.value ||= crypto.randomUUID() // el reintento reutiliza la clave: no duplica la comanda
+  try {
+    await sesion.api('/api/comandas/enviar', {
+      cuentaId: cuentaId.value ?? undefined,
+      mesaIds: cuentaId.value ? undefined : [mesaId],
+      etiqueta: !cuentaId.value && etiqueta.value ? etiqueta.value : undefined,
+      comensales: !cuentaId.value && comensales.value ? Number(comensales.value) : undefined,
+      claveUnica: claveEnvio.value,
+      lineas: carrito.value.map(i => ({
+        productoId: i.producto.id, cantidad: i.cantidad, nota: i.nota || undefined, pase: i.pase, opcionIds: i.opciones.map(o => o.id)
+      }))
+    })
+    claveEnvio.value = null
+    carrito.value = []
+    pestana.value = 'cuenta'
+    await cargarMesa()
+  } catch (e) {
+    error.value = `${(e as { statusMessage?: string }).statusMessage ?? 'No se pudo enviar'}. Puedes reintentar: no se duplicará.`
+  } finally { enviando.value = false }
+}
+
+const cambiar = async (lineaId: string, est: string, motivo?: string) => {
+  error.value = ''
+  try {
+    await sesion.api('/api/lineas/estado', { lineaId, estado: est, motivo })
+    anulando.value = null
+  } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo cambiar' }
+  await cargarMesa()
+}
+const marchar = async (ids: string[]) => { await Promise.all(ids.map(id => cambiar(id, 'pendiente'))) }
+const cerrar = async () => {
+  if (!cuentaId.value || !window.confirm('¿Cerrar la cuenta de esta mesa?')) return
+  try {
+    await sesion.api('/api/cuentas/cerrar', { cuentaId: cuentaId.value })
+    await navigateTo('/sala')
+  } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo cerrar' }
+}
+
+const lineasVivas = computed(() => comandas.value.flatMap(c => c.linea).filter(l => l.estado !== 'anulada'))
+const totalCuenta = computed(() => lineasVivas.value.reduce((s, l) => s + Number(l.precio) * l.cantidad, 0))
+const etiquetaEstado: Record<string, string> = {
+  pendiente: 'Enviada', retenida: 'Retenida', en_preparacion: 'En preparación', lista: 'Lista', servida: 'Servida', anulada: 'Anulada'
+}
+const euros = (n: number) => `${n.toFixed(2)} €`
+const retenidasPorPase = (c: Comanda) => {
+  const m = new Map<number, string[]>()
+  for (const l of c.linea.filter(x => x.estado === 'retenida')) m.set(l.pase, [...(m.get(l.pase) ?? []), l.id])
+  return [...m.entries()]
+}
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <h2 class="text-2xl font-semibold">Mesa {{ mesa?.numero }}</h2>
+    <p v-if="estado === 'caido'" class="rounded-lg bg-amber-100 text-amber-900 p-2 text-center" role="status">Sin conexión. Reconectando…</p>
+    <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>
+
+    <div class="grid grid-cols-3 gap-2">
+      <UButton size="xl" :variant="pestana === 'carta' ? 'solid' : 'outline'" block @click="pestana = 'carta'">Carta</UButton>
+      <UButton size="xl" :variant="pestana === 'pedido' ? 'solid' : 'outline'" block @click="pestana = 'pedido'">Pedido{{ unidades ? ` (${unidades})` : '' }}</UButton>
+      <UButton size="xl" :variant="pestana === 'cuenta' ? 'solid' : 'outline'" block @click="pestana = 'cuenta'">Cuenta</UButton>
+    </div>
+
+    <!-- CARTA -->
+    <section v-if="pestana === 'carta'" class="flex flex-col gap-3">
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <UButton v-for="c in categorias" :key="c.id" size="lg" :variant="categoria === c.id ? 'solid' : 'soft'" class="shrink-0" @click="categoria = c.id">{{ c.nombre }}</UButton>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          v-for="p in visibles" :key="p.id" type="button"
+          class="min-h-20 rounded-xl border-2 border-default p-2 text-left flex flex-col gap-1 disabled:opacity-40"
+          :disabled="p.estado === 'agotado'" @click="tocar(p)"
+        >
+          <img v-if="p.imagen" :src="p.imagen" alt="" class="h-20 w-full rounded-lg object-cover" loading="lazy">
+          <span class="font-medium leading-tight">{{ p.nombre }}</span>
+          <span class="text-sm opacity-70">{{ p.estado === 'agotado' ? 'Agotado' : euros(Number(p.precio)) }}</span>
+        </button>
+      </div>
+      <p v-if="!visibles.length" class="opacity-70 text-center">No hay productos en esta categoría.</p>
+    </section>
+
+    <!-- PEDIDO -->
+    <section v-if="pestana === 'pedido'" class="flex flex-col gap-3">
+      <p v-if="!carrito.length" class="opacity-70 text-center">Aún no has añadido nada. Ve a la carta.</p>
+      <div v-for="i in carrito" :key="i.clave + i.pase" class="border border-default rounded-xl p-3 flex flex-col gap-2">
+        <div class="flex items-center gap-2">
+          <div class="flex-1">
+            <strong>{{ i.producto.nombre }}</strong>
+            <div v-if="i.opciones.length" class="text-sm opacity-70">{{ i.opciones.map(o => o.nombre).join(', ') }}</div>
+          </div>
+          <span>{{ euros(precioItem(i)) }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <UButton size="xl" variant="outline" aria-label="Quitar uno" @click="quitar(i)">−</UButton>
+          <span class="w-8 text-center text-xl font-semibold">{{ i.cantidad }}</span>
+          <UButton size="xl" variant="outline" aria-label="Añadir otra" @click="i.cantidad++">+1 otra</UButton>
+          <USelect
+            v-model="i.pase" size="xl" class="ml-auto"
+            :items="[{ label: 'Pase 1', value: 1 }, { label: 'Pase 2 (retenido)', value: 2 }, { label: 'Pase 3 (retenido)', value: 3 }]"
+          />
+        </div>
+        <UInput v-model="i.nota" size="lg" placeholder="Nota (sin sal, para llevar…)" />
+        <div v-if="notas.length" class="flex gap-2 overflow-x-auto">
+          <UButton v-for="n in notas" :key="n.id" size="sm" variant="soft" class="shrink-0" @click="notaRapida(i, n.texto)">{{ n.texto }}</UButton>
+        </div>
+      </div>
+
+      <div v-if="!cuentaId && carrito.length" class="grid grid-cols-2 gap-2">
+        <UInput v-model="etiqueta" size="xl" placeholder="Etiqueta (opcional)" />
+        <UInput v-model="comensales" size="xl" type="number" min="1" placeholder="Comensales" />
+      </div>
+      <UButton v-if="carrito.length" size="xl" block :loading="enviando" @click="enviar">Enviar · {{ euros(totalPedido) }}</UButton>
+    </section>
+
+    <!-- CUENTA -->
+    <section v-if="pestana === 'cuenta'" class="flex flex-col gap-4">
+      <p v-if="!cuentaId" class="opacity-70 text-center">Esta mesa no tiene cuenta abierta.</p>
+      <div v-for="c in comandas" :key="c.id" class="border border-default rounded-xl p-3 flex flex-col gap-2">
+        <div class="flex justify-between opacity-70 text-sm">
+          <span>Comanda {{ c.numero }}</span>
+          <span>{{ new Date(c.enviada_en).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) }}</span>
+        </div>
+        <div v-for="l in c.linea" :key="l.id" class="flex flex-col gap-1" :class="l.estado === 'anulada' ? 'opacity-50 line-through' : ''">
+          <div class="flex items-center gap-2">
+            <span class="flex-1">{{ l.cantidad }} × {{ l.nombre }}<em v-if="l.nota" class="opacity-70"> · {{ l.nota }}</em></span>
+            <span class="text-sm px-2 rounded-full bg-blue-100 text-blue-900">{{ etiquetaEstado[l.estado] }}</span>
+          </div>
+          <div class="flex gap-2">
+            <UButton v-if="l.estado === 'lista'" size="lg" color="success" @click="cambiar(l.id, 'servida')">Servido</UButton>
+            <UButton v-if="l.estado !== 'anulada'" size="lg" variant="ghost" color="error" @click="anulando = { id: l.id, motivo: '' }">Anular</UButton>
+          </div>
+          <form v-if="anulando?.id === l.id" class="flex gap-2" @submit.prevent="cambiar(l.id, 'anulada', anulando.motivo)">
+            <UInput v-model="anulando.motivo" class="flex-1" size="lg" placeholder="Motivo (obligatorio)" />
+            <UButton type="submit" size="lg" color="error">Confirmar</UButton>
+          </form>
+        </div>
+        <UButton v-for="[pase, ids] in retenidasPorPase(c)" :key="pase" size="xl" color="warning" block @click="marchar(ids)">Marchar pase {{ pase }}</UButton>
+      </div>
+
+      <div v-if="cuentaId" class="flex flex-col gap-2">
+        <div class="flex justify-between text-xl font-semibold"><span>Total</span><span>{{ euros(totalCuenta) }}</span></div>
+        <UButton size="xl" variant="outline" block @click="preCuenta = !preCuenta">{{ preCuenta ? 'Ocultar pre-cuenta' : 'Pre-cuenta' }}</UButton>
+        <div v-if="preCuenta" class="border border-dashed border-default rounded-xl p-4 flex flex-col gap-1">
+          <strong>Mesa {{ mesa?.numero }}</strong>
+          <div v-for="l in lineasVivas" :key="l.id" class="flex justify-between"><span>{{ l.cantidad }} × {{ l.nombre }}</span><span>{{ euros(Number(l.precio) * l.cantidad) }}</span></div>
+          <div class="flex justify-between font-semibold border-t border-default pt-1"><span>Total (IVA incluido)</span><span>{{ euros(totalCuenta) }}</span></div>
+          <p class="text-center text-sm opacity-70 pt-2">No válido como factura</p>
+        </div>
+        <UButton size="xl" color="neutral" block @click="cerrar">Cerrar cuenta</UButton>
+      </div>
+    </section>
+
+    <!-- Elegir modificadores -->
+    <div v-if="eligiendo" class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-2" @click.self="eligiendo = null">
+      <div class="bg-default rounded-2xl w-full max-w-md p-4 flex flex-col gap-4 max-h-[90dvh] overflow-y-auto">
+        <h3 class="text-xl font-semibold">{{ eligiendo.producto.nombre }}</h3>
+        <div v-for="g in eligiendo.producto.modificador_grupo" :key="g.id" class="flex flex-col gap-2">
+          <p class="font-medium">{{ g.nombre }}<span v-if="g.obligatorio" class="text-red-600"> *</span></p>
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              v-for="o in g.modificador_opcion" :key="o.id" size="xl"
+              :variant="eligiendo.elegidas[g.id]?.includes(o.id) ? 'solid' : 'outline'" @click="elegir(g, o)"
+            >{{ o.nombre }}<span v-if="Number(o.suplemento)"> +{{ Number(o.suplemento).toFixed(2) }} €</span></UButton>
+          </div>
+        </div>
+        <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>
+        <div class="grid grid-cols-2 gap-2">
+          <UButton size="xl" variant="outline" block @click="eligiendo = null">Cancelar</UButton>
+          <UButton size="xl" block @click="confirmarOpciones">Añadir</UButton>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
