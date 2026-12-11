@@ -20,6 +20,7 @@ onMounted(async () => {
       <UButton to="/entrar" size="xl">Entrar</UButton>
       <UButton to="/registro" size="xl" variant="outline">Crear un negocio</UButton>
       <UButton to="/demo" size="xl" variant="ghost">Probar la demo</UButton>
+      <UButton to="/planes" size="xl" variant="ghost">Planes</UButton>
     </div>
   </main>
 </template>

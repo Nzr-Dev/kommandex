@@ -1,6 +1,6 @@
 import { inicioDeRol } from '~~/shared/permisos'
 
-const PUBLICAS = ['/', '/entrar', '/registro', '/demo']
+const PUBLICAS = ['/', '/entrar', '/registro', '/demo', '/planes']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return // la sesión vive en el navegador

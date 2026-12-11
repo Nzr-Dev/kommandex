@@ -5,7 +5,9 @@ import { clienteAdmin } from '../../utils/supabase'
 // por inactividad) y repite el cierre automático por si pg_cron no estuviera activo.
 export default defineEventHandler(async (event) => {
   const { cronSecret } = useRuntimeConfig(event)
-  if (!cronSecret || getHeader(event, 'authorization') !== `Bearer ${cronSecret}`) {
+  // Vercel envía el valor de la variable CRON_SECRET en la cabecera Authorization
+  const secreto = cronSecret || process.env.CRON_SECRET
+  if (!secreto || getHeader(event, 'authorization') !== `Bearer ${secreto}`) {
     throw createError({ statusCode: 401, statusMessage: 'No autorizado' })
   }
   const admin = clienteAdmin(event)
