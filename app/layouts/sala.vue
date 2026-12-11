@@ -20,8 +20,9 @@ const enMesa = computed(() => route.path !== '/sala')
       <span />
     </header>
     <main class="flex-1 p-3 w-full max-w-3xl mx-auto"><slot /></main>
-    <nav class="sticky bottom-0 grid grid-cols-2 gap-2 p-2 border-t border-default bg-default">
+    <nav class="sticky bottom-0 grid grid-cols-3 gap-2 p-2 border-t border-default bg-default">
       <UButton to="/sala" size="xl" variant="ghost" block>Mesas</UButton>
+      <UButton to="/sala/reservas" size="xl" variant="ghost" block>Reservas</UButton>
       <UButton size="xl" variant="ghost" block @click="sesion.salir()">Salir</UButton>
     </nav>
   </div>

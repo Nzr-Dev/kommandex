@@ -47,7 +47,8 @@ export default defineEventHandler(async (event) => {
     ;(areasP.length ? areasP : [null]).forEach((areaId, i) => {
       lineas.push({
         producto_id: p.id, area_id: areaId, nombre: p.nombre + sufijo,
-        precio: i === 0 ? precio : 0, cantidad: l.cantidad, nota: l.nota ?? null, pase: l.pase
+        precio: i === 0 ? precio : 0, cantidad: l.cantidad, nota: l.nota ?? null, pase: l.pase,
+        descuenta: i === 0 // el stock se descuenta una sola vez por producto
       })
     })
   }

@@ -9,6 +9,8 @@ const todos = [
   { a: '/admin/mesas', t: 'Mesas', p: 'ajustes.editar' },
   { a: '/admin/salon', t: 'Mapa', p: 'mapa.editar' },
   { a: '/admin/carta', t: 'Carta', p: 'carta.editar' },
+  { a: '/admin/inventario', t: 'Inventario', p: 'inventario.gestionar' },
+  { a: '/sala/reservas', t: 'Reservas', p: 'reservas.gestionar' },
   { a: '/admin/equipo', t: 'Equipo', p: 'equipo.gestionar' },
   { a: '/admin/ajustes', t: 'Ajustes', p: 'ajustes.editar' }
 ] as const

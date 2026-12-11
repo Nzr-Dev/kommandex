@@ -3,9 +3,12 @@ definePageMeta({ layout: 'admin', middleware: 'rol', roles: ['administrador', 'e
 const sesion = useSesionStore()
 const { $supabase } = useNuxtApp()
 const negocio = ref<{ nombre: string, codigo_local: string } | null>(null)
+const bajoMinimo = ref<{ id: string, nombre: string, unidad: string, existencias: number }[]>([])
 onMounted(async () => {
   const { data } = await $supabase.from('negocio').select('nombre, codigo_local').maybeSingle()
   negocio.value = data
+  const { data: a } = await $supabase.from('articulo').select('id, nombre, unidad, existencias, minimo')
+  bajoMinimo.value = (a ?? []).filter(x => Number(x.existencias) <= Number(x.minimo))
 })
 </script>
 
@@ -16,6 +19,10 @@ onMounted(async () => {
     <p v-if="negocio">
       Código de local para tus empleados: <strong class="text-xl tracking-widest">{{ negocio.codigo_local }}</strong>
     </p>
+    <div v-if="bajoMinimo.length" class="border border-amber-500 rounded-xl p-3 flex flex-col gap-1">
+      <strong>Stock bajo</strong>
+      <NuxtLink v-for="a in bajoMinimo" :key="a.id" to="/admin/inventario" class="underline">{{ a.nombre }}: quedan {{ Number(a.existencias) }} {{ a.unidad }}</NuxtLink>
+    </div>
     <p class="opacity-70">Empieza por las áreas (cocina, barra), después las mesas y la carta, y por último el equipo.</p>
   </section>
 </template>

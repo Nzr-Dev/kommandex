@@ -21,13 +21,21 @@ const asignadas = ref<string[]>([])
 const grupos = ref<Grupo[]>([])
 const opciones = ref<Opcion[]>([])
 const grupoNuevo = ref('')
+interface Consumo { articulo_id: string, cantidad: number }
+const articulos = ref<{ id: string, nombre: string, unidad: string }[]>([])
+const consumos = ref<Consumo[]>([])
+const articuloNuevo = reactive({ id: '', cantidad: '1' })
 const opcionNueva = reactive<Record<string, { nombre: string, suplemento: string }>>({})
 
 const cargarDetalle = async () => {
-  const [a, g] = await Promise.all([
+  const [a, g, ar, co] = await Promise.all([
     $supabase.from('producto_area').select('area_id').eq('producto_id', props.producto.id),
-    $supabase.from('modificador_grupo').select('*').eq('producto_id', props.producto.id)
+    $supabase.from('modificador_grupo').select('*').eq('producto_id', props.producto.id),
+    $supabase.from('articulo').select('id, nombre, unidad').order('nombre'),
+    $supabase.from('producto_articulo').select('articulo_id, cantidad').eq('producto_id', props.producto.id)
   ])
+  articulos.value = ar.data ?? []
+  consumos.value = ((co.data ?? []) as Consumo[]).map(x => ({ ...x, cantidad: Number(x.cantidad) }))
   asignadas.value = (a.data ?? []).map(x => x.area_id)
   grupos.value = (g.data ?? []) as Grupo[]
   const ids = grupos.value.map(x => x.id)
@@ -64,6 +72,19 @@ const anadirOpcion = async (g: Grupo) => {
 }
 const borrarOpcion = async (id: string) => { await $supabase.from('modificador_opcion').delete().eq('id', id); await cargarDetalle() }
 
+const anadirConsumo = async () => {
+  const c = Number(articuloNuevo.cantidad.replace(',', '.'))
+  if (!articuloNuevo.id || !(c > 0)) return
+  const { error: e } = await $supabase.from('producto_articulo').upsert({ producto_id: props.producto.id, articulo_id: articuloNuevo.id, cantidad: c })
+  error.value = e?.message ?? ''
+  articuloNuevo.id = ''
+  await cargarDetalle()
+}
+const quitarConsumo = async (articuloId: string) => {
+  await $supabase.from('producto_articulo').delete().eq('producto_id', props.producto.id).eq('articulo_id', articuloId)
+  await cargarDetalle()
+}
+const nombreArticulo = (id: string) => articulos.value.find(a => a.id === id)
 const subirImagen = async (e: Event) => {
   const archivo = (e.target as HTMLInputElement).files?.[0]
   if (!archivo || !sesion.miembro) return
@@ -138,6 +159,21 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: '' }
         <form class="flex gap-2" @submit.prevent="anadirGrupo">
           <UInput v-model="grupoNuevo" class="flex-1" size="lg" placeholder="Nuevo grupo (Punto de la carne, Tamaño…)" />
           <UButton type="submit" size="lg" variant="outline">Añadir grupo</UButton>
+        </form>
+      </div>
+
+      <div v-if="articulos.length" class="flex flex-col gap-2">
+        <p class="font-medium">Consume del inventario (por unidad vendida)</p>
+        <ul class="flex flex-wrap gap-2">
+          <li v-for="c in consumos" :key="c.articulo_id" class="flex items-center gap-1 border border-default rounded-full pl-3">
+            {{ c.cantidad }} {{ nombreArticulo(c.articulo_id)?.unidad }} de {{ nombreArticulo(c.articulo_id)?.nombre }}
+            <UButton variant="ghost" color="error" aria-label="Quitar consumo" @click="quitarConsumo(c.articulo_id)">✕</UButton>
+          </li>
+        </ul>
+        <form class="flex gap-2" @submit.prevent="anadirConsumo">
+          <USelect v-model="articuloNuevo.id" class="flex-1" size="lg" placeholder="Artículo" :items="articulos.map(a => ({ label: a.nombre, value: a.id }))" />
+          <UInput v-model="articuloNuevo.cantidad" class="w-24" size="lg" inputmode="decimal" />
+          <UButton type="submit" size="lg">Añadir</UButton>
         </form>
       </div>
 
