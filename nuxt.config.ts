@@ -13,6 +13,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     supabaseServiceKey: '',
     pinSecret: '',
+    cronSecret: '',
     public: {
       supabaseUrl: '',
       supabaseAnonKey: ''
