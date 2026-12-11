@@ -1,8 +1,11 @@
+# Ajustes de pnpm (pnpm 10.26 o superior; desde pnpm 11 ya no se leen de package.json)
 overrides:
   typescript: 5.9.3
 
+# Paquetes que pueden ejecutar scripts de instalación
 allowBuilds:
+  '@parcel/watcher': true
   esbuild: true
-  supabase: true
+  sharp: true
   unrs-resolver: true
   vue-demi: true
