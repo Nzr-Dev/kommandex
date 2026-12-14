@@ -29,7 +29,9 @@ const addProducto = async () => {
   })
   if (ok) { prod.nombre = ''; prod.precio = '' }
 }
-const opcionesCat = computed(() => [{ label: 'Sin categoría', value: '' }, ...categorias.lista.value.map(c => ({ label: c.nombre, value: c.id }))])
+// Reka UI no admite elementos con valor vacío: se usa un valor centinela
+const SIN_CATEGORIA = '__ninguna__'
+const opcionesCat = computed(() => [{ label: 'Sin categoría', value: SIN_CATEGORIA }, ...categorias.lista.value.map(c => ({ label: c.nombre, value: c.id }))])
 const porCategoria = computed(() => {
   const grupos = categorias.lista.value.map(c => ({ id: c.id, nombre: c.nombre, items: productos.lista.value.filter(p => p.categoria_id === c.id) }))
   const sueltos = productos.lista.value.filter(p => !p.categoria_id || !categorias.lista.value.some(c => c.id === p.categoria_id))
@@ -59,7 +61,7 @@ const porCategoria = computed(() => {
     <form class="grid grid-cols-2 gap-2" @submit.prevent="addProducto">
       <UInput v-model="prod.nombre" size="xl" placeholder="Nombre" class="col-span-2" />
       <UInput v-model="prod.precio" size="xl" type="number" step="0.01" min="0" placeholder="Precio €" />
-      <USelect v-model="prod.categoria_id" size="xl" :items="opcionesCat" />
+      <USelect :model-value="prod.categoria_id || SIN_CATEGORIA" size="xl" :items="opcionesCat" @update:model-value="(v: string) => prod.categoria_id = v === SIN_CATEGORIA ? '' : v" />
       <UButton type="submit" size="xl" block class="col-span-2">Añadir producto</UButton>
     </form>
     <p v-if="productos.error.value" class="text-red-600" role="alert">{{ productos.error.value }}</p>

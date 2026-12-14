@@ -34,7 +34,9 @@ const addMesa = async () => {
   if (!mesaNueva.numero.trim()) return
   if (await mesas.crear({ numero: mesaNueva.numero.trim(), zona_id: mesaNueva.zona_id || null, tipo: mesaNueva.tipo })) mesaNueva.numero = ''
 }
-const opcionesZona = computed(() => [{ label: 'Sin zona', value: '' }, ...zonas.lista.value.map(z => ({ label: z.nombre, value: z.id }))])
+// Reka UI no admite elementos con valor vacío: se usa un valor centinela
+const SIN_ZONA = '__ninguna__'
+const opcionesZona = computed(() => [{ label: 'Sin zona', value: SIN_ZONA }, ...zonas.lista.value.map(z => ({ label: z.nombre, value: z.id }))])
 const nombreZona = (id: string | null) => zonas.lista.value.find(z => z.id === id)?.nombre ?? 'Sin zona'
 </script>
 
@@ -58,7 +60,7 @@ const nombreZona = (id: string | null) => zonas.lista.value.find(z => z.id === i
     <h1 class="text-2xl font-semibold">Mesas y barra</h1>
     <form class="grid grid-cols-2 gap-2" @submit.prevent="addMesa">
       <UInput v-model="mesaNueva.numero" size="xl" placeholder="Número o nombre" />
-      <USelect v-model="mesaNueva.zona_id" size="xl" :items="opcionesZona" />
+      <USelect :model-value="mesaNueva.zona_id || SIN_ZONA" size="xl" :items="opcionesZona" @update:model-value="(v: string) => mesaNueva.zona_id = v === SIN_ZONA ? '' : v" />
       <USelect v-model="mesaNueva.tipo" size="xl" :items="[{ label: 'Mesa', value: 'mesa' }, { label: 'Barra', value: 'barra' }]" />
       <UButton type="submit" size="xl" block>Añadir</UButton>
     </form>

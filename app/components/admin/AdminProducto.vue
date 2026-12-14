@@ -96,7 +96,9 @@ const subirImagen = async (e: Event) => {
     emit('cambiar', { imagen: $supabase.storage.from('productos').getPublicUrl(ruta).data.publicUrl })
   } catch (err) { error.value = (err as Error).message }
 }
-const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: '' }, ...props.categorias.map(c => ({ label: c.nombre, value: c.id }))])
+// Reka UI no admite elementos con valor vacío: se usa un valor centinela
+const SIN_CATEGORIA = '__ninguna__'
+const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_CATEGORIA }, ...props.categorias.map(c => ({ label: c.nombre, value: c.id }))])
 </script>
 
 <template>
@@ -112,7 +114,7 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: '' }
       <div class="grid grid-cols-2 gap-2">
         <UInput :model-value="producto.nombre" size="xl" @change="(e: Event) => emit('cambiar', { nombre: (e.target as HTMLInputElement).value })" />
         <UInput :model-value="producto.precio" size="xl" type="number" step="0.01" min="0" @change="(e: Event) => emit('cambiar', { precio: Number((e.target as HTMLInputElement).value) })" />
-        <USelect :model-value="producto.categoria_id ?? ''" size="xl" :items="opcionesCategoria" @update:model-value="(v: string) => emit('cambiar', { categoria_id: v || null })" />
+        <USelect :model-value="producto.categoria_id ?? SIN_CATEGORIA" size="xl" :items="opcionesCategoria" @update:model-value="(v: string) => emit('cambiar', { categoria_id: v === SIN_CATEGORIA ? null : v })" />
         <USelect
           :model-value="producto.estado" size="xl"
           :items="[{ label: 'Disponible', value: 'disponible' }, { label: 'Agotado', value: 'agotado' }, { label: 'Oculto', value: 'oculto' }]"
