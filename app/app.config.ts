@@ -1,3 +1,3 @@
 export default defineAppConfig({
-  ui: { colors: { primary: 'blue', neutral: 'slate' } }
+  ui: { colors: { primary: 'navy', secondary: 'sky', neutral: 'slate' } }
 })

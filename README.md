@@ -66,3 +66,25 @@ Las migraciones están en `supabase/migrations/` y se aplican por orden. Para el
 - `shared/` permisos y esquemas de validación compartidos
 - `supabase/migrations/` esquema, seguridad (RLS) y funciones del servicio
 - `tests/unit/` y `tests/e2e/`
+
+## Rutas principales
+
+- `/` portada comercial (funciones, capturas, planes, preguntas). `/planes` redirige a `/#planes`.
+- `/entrar`, `/registro`: acceso. `/suscripcion/<plan>`: confirmación simulada (sin cobros).
+- `/demo`: cinco perfiles (camarero, Preparación · Cocina, Preparación · Barra, encargado, administrador).
+- `/app`: lleva a cada persona a su pantalla según el rol. `start_url` de la PWA.
+- `/admin/carta-publica`: QR del local y un QR por mesa (`/c/<codigo>?mesa=<n>`).
+
+## Capturas de la portada
+
+Se generan con la app real y datos simulados (Supabase falso):
+
+```powershell
+pnpm build
+node scripts/capturas.mjs   # escribe PNG en public/capturas; conviértelos a webp
+```
+
+## Migración 13
+
+`20261214000013_demo_preparacion.sql` separa Cocina y Barra en la demo y añade pedidos de ejemplo.
+Aplícala con `pnpm supabase db push --remote` ANTES de desplegar el código nuevo.

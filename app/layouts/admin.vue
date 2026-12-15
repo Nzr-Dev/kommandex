@@ -9,8 +9,9 @@ const todos = [
   { a: '/admin/mesas', t: 'Mesas', p: 'ajustes.editar' },
   { a: '/admin/salon', t: 'Mapa', p: 'mapa.editar' },
   { a: '/admin/carta', t: 'Carta', p: 'carta.editar' },
+  { a: '/admin/carta-publica', t: 'Carta pública', p: 'carta.editar' },
   { a: '/admin/inventario', t: 'Inventario', p: 'inventario.gestionar' },
-  { a: '/sala/reservas', t: 'Reservas', p: 'reservas.gestionar' },
+  { a: '/admin/reservas', t: 'Reservas', p: 'reservas.gestionar' },
   { a: '/admin/equipo', t: 'Equipo', p: 'equipo.gestionar' },
   { a: '/admin/ajustes', t: 'Ajustes', p: 'ajustes.editar' }
 ] as const
@@ -20,14 +21,15 @@ const route = useRoute()
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <header class="flex items-center gap-3 p-3 border-b border-default print:hidden">
-      <BaseLogoKommandex :tamano="36" />
-      <span class="font-semibold">Administración</span>
-      <UButton class="ml-auto" variant="ghost" @click="sesion.salir()">Salir</UButton>
-    </header>
-    <nav class="flex gap-2 p-3 overflow-x-auto border-b border-default print:hidden">
+    <AppCabecera :titulo="sesion.negocio?.nombre ? `Administración · ${sesion.negocio.nombre}` : 'Administración'">
+      <template #derecha>
+        <UButton to="/sala" color="neutral" variant="ghost" icon="i-lucide-layout-grid" class="hidden sm:inline-flex text-white hover:bg-white/15" size="lg">Sala</UButton>
+      </template>
+    </AppCabecera>
+    <AppBannerDemo />
+    <nav class="flex gap-2 p-3 overflow-x-auto border-b border-default print:hidden" aria-label="Secciones de administración">
       <UButton
-        v-for="e in enlaces" :key="e.a" :to="e.a" size="lg"
+        v-for="e in enlaces" :key="e.a" :to="e.a" size="lg" class="shrink-0"
         :variant="route.path === e.a ? 'solid' : 'ghost'"
       >{{ e.t }}</UButton>
     </nav>

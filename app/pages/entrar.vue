@@ -1,14 +1,34 @@
 <script setup lang="ts">
 import { entrarEmpleadoSchema } from '~~/shared/schemas/acceso'
 
+definePageMeta({ layout: 'publico' })
+useHead({ title: 'Iniciar sesión · Kommandex' })
+
 const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
+const ruta = useRoute()
 const modo = ref<'empleado' | 'admin'>('empleado')
 const cargando = ref(false)
 const error = ref('')
 
 const emp = reactive({ codigoLocal: '', usuario: '', pin: '' })
 const adm = reactive({ email: '', password: '' })
+const recordado = ref(false)
+const cambiandoLocal = ref(false)
+
+onMounted(() => {
+  try {
+    const c = localStorage.getItem('kx-local')
+    if (c) { emp.codigoLocal = c; recordado.value = true }
+  } catch { /* sin almacenamiento: se pide el código */ }
+})
+
+const aviso = computed(() => ruta.query.aviso === 'suscribir')
+// Solo se vuelve a rutas internas
+const destino = computed(() => {
+  const v = String(ruta.query.volver ?? '')
+  return v.startsWith('/') && !v.startsWith('//') ? v : '/app'
+})
 
 const entrarEmpleado = async () => {
   error.value = ''
@@ -19,7 +39,8 @@ const entrarEmpleado = async () => {
     const t = await $fetch<{ access_token: string, refresh_token: string }>('/api/auth/entrar', { method: 'POST', body: r.data })
     await $supabase.auth.setSession(t)
     await sesion.cargarMiembro()
-    await navigateTo('/')
+    try { localStorage.setItem('kx-local', r.data.codigoLocal) } catch { /* no pasa nada */ }
+    await navigateTo(destino.value)
   } catch (e) {
     error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo entrar'
   } finally { cargando.value = false }
@@ -32,32 +53,51 @@ const entrarAdmin = async () => {
   cargando.value = false
   if (e) { error.value = 'Correo o contraseña incorrectos'; return }
   await sesion.cargarMiembro()
-  await navigateTo('/')
+  await navigateTo(destino.value)
 }
 </script>
 
 <template>
-  <main class="min-h-dvh flex flex-col items-center justify-center gap-6 p-4">
-    <BaseLogoKommandex :tamano="72" />
-    <div class="grid grid-cols-2 gap-2 w-full max-w-sm">
-      <UButton size="xl" :variant="modo === 'empleado' ? 'solid' : 'outline'" block @click="modo = 'empleado'">Empleado</UButton>
-      <UButton size="xl" :variant="modo === 'admin' ? 'solid' : 'outline'" block @click="modo = 'admin'">Administrador</UButton>
-    </div>
+  <main class="flex-1 grid md:grid-cols-2">
+    <section class="hidden md:flex flex-col justify-center gap-4 bg-(--kx-marino) text-white p-12">
+      <BaseLogoKommandex :tamano="64" />
+      <h1 class="text-3xl font-bold text-balance">Bienvenido de nuevo</h1>
+      <p class="text-white/75 max-w-sm">Entra para tomar comandas, atender la preparación o gestionar tu local.</p>
+    </section>
 
-    <form v-if="modo === 'empleado'" class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarEmpleado">
-      <UInput v-model="emp.codigoLocal" size="xl" placeholder="Código de local" autocapitalize="none" autocomplete="off" />
-      <UInput v-model="emp.usuario" size="xl" placeholder="Usuario" autocapitalize="none" autocomplete="username" />
-      <UInput v-model="emp.pin" size="xl" placeholder="PIN (6 números)" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
-      <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
-    </form>
+    <section class="flex flex-col items-center justify-center gap-5 p-6 py-10">
+      <h1 class="text-2xl font-bold text-navy-900 dark:text-white md:hidden">Iniciar sesión</h1>
+      <p v-if="aviso" class="w-full max-w-sm rounded-lg bg-navy-50 text-navy-900 border border-navy-200 p-3 text-center" role="status">
+        Para suscribirte debes iniciar sesión o registrarte.
+        <NuxtLink :to="{ path: '/registro', query: ruta.query }" class="underline font-semibold">Crear cuenta</NuxtLink>
+      </p>
 
-    <form v-else class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarAdmin">
-      <UInput v-model="adm.email" size="xl" type="email" placeholder="Correo" autocomplete="email" />
-      <UInput v-model="adm.password" size="xl" type="password" placeholder="Contraseña" autocomplete="current-password" />
-      <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
-      <NuxtLink to="/registro" class="text-center underline">Crear un negocio</NuxtLink>
-    </form>
+      <div class="grid grid-cols-2 gap-2 w-full max-w-sm">
+        <UButton size="xl" :variant="modo === 'empleado' ? 'solid' : 'outline'" block @click="modo = 'empleado'">Empleado</UButton>
+        <UButton size="xl" :variant="modo === 'admin' ? 'solid' : 'outline'" block @click="modo = 'admin'">Administrador</UButton>
+      </div>
 
-    <p v-if="error" class="text-red-600 text-center" role="alert">{{ error }}</p>
+      <form v-if="modo === 'empleado'" class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarEmpleado">
+        <p v-if="recordado && !cambiandoLocal" class="flex items-center justify-between rounded-lg border border-default px-3 py-2">
+          <span>Local: <strong>{{ emp.codigoLocal }}</strong></span>
+          <button type="button" class="underline text-sm" @click="cambiandoLocal = true">Cambiar</button>
+        </p>
+        <UInput v-else v-model="emp.codigoLocal" size="xl" placeholder="Código de local" autocapitalize="none" autocomplete="off" />
+        <UInput v-model="emp.usuario" size="xl" placeholder="Usuario" autocapitalize="none" autocomplete="username" />
+        <UInput v-model="emp.pin" size="xl" placeholder="PIN (6 números)" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
+        <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
+        <p class="text-sm text-muted text-center">El código de local te lo da tu encargado. Solo se pide la primera vez.</p>
+      </form>
+
+      <form v-else class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarAdmin">
+        <UInput v-model="adm.email" size="xl" type="email" placeholder="Correo" autocomplete="email" />
+        <UInput v-model="adm.password" size="xl" type="password" placeholder="Contraseña" autocomplete="current-password" />
+        <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
+        <NuxtLink :to="{ path: '/registro', query: ruta.query }" class="text-center underline">Crear un negocio</NuxtLink>
+      </form>
+
+      <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
+      <UButton to="/demo" variant="link" color="neutral">¿Solo quieres mirar? Probar la demo</UButton>
+    </section>
   </main>
 </template>

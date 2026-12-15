@@ -8,10 +8,15 @@ export default defineNuxtConfig({
     head: {
       htmlAttrs: { lang: 'es' },
       meta: [{ name: 'theme-color', content: '#0b1f3a' }],
-      link: [{ rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }]
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', type: 'image/png', href: '/icons/favicon-32.png', sizes: '32x32' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }
+      ]
     }
   },
-  colorMode: { preference: 'system', fallback: 'light' },
+  colorMode: { preference: 'light', fallback: 'light' },
+  routeRules: { '/planes': { redirect: '/#planes' } },
   i18n: {
     defaultLocale: 'es',
     strategy: 'no_prefix',
@@ -35,8 +40,8 @@ export default defineNuxtConfig({
       lang: 'es',
       display: 'standalone',
       theme_color: '#0b1f3a',
-      background_color: '#0b1f3a',
-      start_url: '/',
+      background_color: '#ffffff',
+      start_url: '/app',
       orientation: 'any',
       icons: [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

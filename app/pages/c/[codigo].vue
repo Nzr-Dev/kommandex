@@ -4,6 +4,7 @@ interface Producto { id: string, nombre: string, precio: number, imagen: string 
 interface Carta { nombre: string, categorias: { id: string, nombre: string, productos: Producto[] }[] }
 
 const ruta = useRoute()
+const mesa = computed(() => (typeof ruta.query.mesa === 'string' ? ruta.query.mesa.slice(0, 12) : ''))
 const { data: carta, error } = await useFetch<Carta>(`/api/publico/carta/${String(ruta.params.codigo)}`)
 useHead({ title: () => `Carta · ${carta.value?.nombre ?? ''}` })
 const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n)
@@ -15,6 +16,7 @@ const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', c
     <template v-else>
       <header class="text-center pt-4">
         <h1 class="text-3xl font-semibold">{{ carta.nombre }}</h1>
+        <p v-if="mesa" class="font-medium">Mesa {{ mesa }}</p>
         <p class="opacity-70 text-sm">Precios con IVA incluido</p>
       </header>
       <section v-for="c in carta.categorias" :key="c.id" class="flex flex-col gap-3">

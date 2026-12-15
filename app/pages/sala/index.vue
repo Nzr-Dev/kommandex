@@ -153,8 +153,8 @@ const servir = async (ids: string[]) => {
       <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
         <NuxtLink
           v-for="m in g.mesas" :key="m.id" :to="`/sala/mesa/${m.id}`"
-          class="relative min-h-20 rounded-xl border-2 flex items-center justify-center text-xl font-semibold"
-          :class="ocupada(m) ? 'bg-blue-600 text-white border-blue-600' : 'border-default'"
+          class="relative min-h-20 rounded-xl border-2 flex items-center justify-center text-xl font-semibold transition-transform active:scale-95 active:ring-4 active:ring-sky-400 focus-visible:ring-4 focus-visible:ring-sky-400"
+          :class="ocupada(m) ? 'bg-navy-700 text-white border-navy-700' : 'border-navy-200'"
         >
           {{ m.numero }}
           <span v-if="avisosDe(m)" class="absolute -top-2 -right-2 size-7 rounded-full bg-green-600 text-white text-sm flex items-center justify-center">{{ avisosDe(m) }}</span>

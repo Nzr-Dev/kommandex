@@ -7,6 +7,14 @@ export interface ItemMapa {
 const props = defineProps<{ items: ItemMapa[] }>()
 const emit = defineEmits<{ tocar: [mesaId: string] }>()
 
+// La mesa tocada queda resaltada al instante, antes de que se abra su cuenta
+const pulsada = ref<string | null>(null)
+const tocar = (id: string) => {
+  pulsada.value = id
+  emit('tocar', id)
+  setTimeout(() => { if (pulsada.value === id) pulsada.value = null }, 1500)
+}
+
 // Líneas entre las mesas juntadas en una misma cuenta
 const lineas = computed(() => {
   const porGrupo = new Map<string, ItemMapa[]>()
@@ -30,15 +38,17 @@ const estilo = (i: ItemMapa) => ({
     </svg>
     <button
       v-for="i in items" :key="i.mesaId" type="button"
-      class="absolute flex items-center justify-center text-sm font-semibold border-2 min-w-9 min-h-9"
+      class="absolute flex items-center justify-center text-sm font-semibold border-2 min-w-9 min-h-9 transition-transform active:scale-95"
       :class="[
         i.forma === 'redonda' ? 'rounded-full' : 'rounded-lg',
-        i.ocupada ? 'bg-blue-600 text-white border-blue-600' : 'bg-default border-default',
-        i.seleccionada ? 'ring-4 ring-amber-400' : ''
+        i.ocupada ? 'bg-navy-700 text-white border-navy-700' : 'bg-default border-navy-200',
+        i.seleccionada ? 'ring-4 ring-amber-400 scale-105' : '',
+        pulsada === i.mesaId && !i.seleccionada ? 'ring-4 ring-sky-400 scale-105 border-sky-500' : ''
       ]"
-      :style="estilo(i)" :aria-label="`Mesa ${i.numero}`" @click="emit('tocar', i.mesaId)"
+      :style="estilo(i)" :aria-label="`Mesa ${i.numero}`" @click="tocar(i.mesaId)"
     >
       {{ i.numero }}
+      <span v-if="i.seleccionada" class="absolute -top-2 -left-2 size-6 rounded-full bg-amber-400 text-navy-950 text-xs flex items-center justify-center" aria-hidden="true">✓</span>
       <span v-if="i.avisos" class="absolute -top-2 -right-2 size-6 rounded-full bg-green-600 text-white text-xs flex items-center justify-center">{{ i.avisos }}</span>
     </button>
   </div>

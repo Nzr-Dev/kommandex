@@ -1,15 +1,24 @@
-/* Paleta Kommandex: azul marino, blanco y tonos de azul */
+/* Paleta Kommandex: fondo blanco, azul marino en los elementos y azules más claros como acento */
+@theme static {
+  --color-navy-50: #eef4fd;
+  --color-navy-100: #dbe8fb;
+  --color-navy-200: #b9d3f7;
+  --color-navy-300: #8ab7f1;
+  --color-navy-400: #5b9ae8;
+  --color-navy-500: #3b7ddd;
+  --color-navy-600: #1e5fbf;
+  --color-navy-700: #174a95;
+  --color-navy-800: #12315c;
+  --color-navy-900: #0b1f3a;
+  --color-navy-950: #07142a;
+}
+
 :root {
+  --ui-primary: var(--color-navy-900);
+  --ui-radius: 0.625rem;
   --kx-marino: #0b1f3a;
-  --kx-azul: #1e5fbf;
-  --kx-azul-claro: #e4edf9;
-  --kx-fondo: #ffffff;
-  --kx-texto: #0b1f3a;
   --kx-tap: 48px; /* tamaño mínimo de toque */
 }
 .dark {
-  --kx-fondo: #0b1f3a;
-  --kx-texto: #ffffff;
-  --kx-azul-claro: #14315c;
+  --ui-primary: var(--color-navy-300);
 }
-body { background: var(--kx-fondo); color: var(--kx-texto); }

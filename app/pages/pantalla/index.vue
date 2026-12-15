@@ -99,8 +99,8 @@ const minutos = (fs: Fila[]) => {
 }
 const color = (fs: Fila[]) => {
   const a = area.value
-  if (!a?.cronometro || !a.umbral_min) return 'border-white/30'
-  return minutos(fs) >= a.umbral_min ? 'border-red-500 bg-red-500/10' : 'border-white/30'
+  if (!a?.cronometro || !a.umbral_min) return 'border-default'
+  return minutos(fs) >= a.umbral_min ? 'border-red-500 bg-red-500/10' : 'border-default'
 }
 
 const mover = async (f: Fila) => {
@@ -130,7 +130,7 @@ const textoEstado = { pendiente: 'Nuevo', en_preparacion: 'En marcha', lista: 'L
       <span v-else class="ml-auto opacity-70">Sonido activado</span>
       <span v-if="estado === 'caido'" class="rounded-lg bg-amber-500 text-black px-3 py-2 font-semibold" role="status">Sin conexión</span>
     </div>
-    <p v-if="error" class="text-red-400" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-error" role="alert">{{ error }}</p>
     <p v-if="!areas.length" class="opacity-70 text-center text-xl">No tienes ninguna área asignada. Pídeselo al administrador.</p>
 
     <div class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(18rem,1fr))]">
@@ -143,11 +143,11 @@ const textoEstado = { pendiente: 'Nuevo', en_preparacion: 'En marcha', lista: 'L
         <button
           v-for="f in fs" :key="f.id" type="button"
           class="min-h-12 text-left rounded-lg px-3 py-2 flex items-center gap-2"
-          :class="f.estado === 'lista' ? 'opacity-40' : f.estado === 'en_preparacion' ? 'bg-blue-600' : 'bg-white/10'"
+          :class="f.estado === 'lista' ? 'opacity-40' : f.estado === 'en_preparacion' ? 'bg-navy-600 text-white' : 'bg-elevated'"
           @click="mover(f)"
         >
           <span class="text-xl font-bold">{{ f.cantidad }}×</span>
-          <span class="flex-1 text-lg leading-tight">{{ f.nombre }}<em v-if="f.nota" class="block text-amber-300 not-italic">{{ f.nota }}</em></span>
+          <span class="flex-1 text-lg leading-tight">{{ f.nombre }}<em v-if="f.nota" class="block text-warning not-italic">{{ f.nota }}</em></span>
           <span class="text-sm opacity-80">{{ textoEstado[f.estado] }}</span>
         </button>
         <UButton v-if="idsPara(fs).length" size="xl" color="primary" block @click="cambiar(idsPara(fs), siguienteDeTodas(fs))">
@@ -160,7 +160,7 @@ const textoEstado = { pendiente: 'Nuevo', en_preparacion: 'En marcha', lista: 'L
     <section v-if="retenidas.length" class="flex flex-col gap-2">
       <h2 class="text-lg font-semibold opacity-80">Retenidas (esperan el «marchar»)</h2>
       <ul class="flex flex-wrap gap-2">
-        <li v-for="f in retenidas" :key="f.id" class="rounded-lg border border-white/30 px-3 py-2 opacity-70">
+        <li v-for="f in retenidas" :key="f.id" class="rounded-lg border border-default px-3 py-2 opacity-70">
           {{ mesaDe(f) }} · pase {{ f.pase }} · {{ f.cantidad }}× {{ f.nombre }}
         </li>
       </ul>

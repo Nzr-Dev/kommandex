@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { crearNegocioSchema } from '~~/shared/schemas/acceso'
+definePageMeta({ layout: 'publico' })
 
 const sesion = useSesionStore()
 const form = reactive({ nombre: '', apodo: '' })
@@ -22,13 +23,13 @@ const crear = async () => {
 </script>
 
 <template>
-  <main class="min-h-dvh flex flex-col items-center justify-center gap-6 p-4">
+  <main class="flex-1 flex flex-col items-center justify-center gap-6 p-4">
     <h1 class="text-2xl font-semibold">Tu local</h1>
     <form class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="crear">
       <UInput v-model="form.nombre" size="xl" placeholder="Nombre del negocio" />
       <UInput v-model="form.apodo" size="xl" placeholder="Tu nombre" />
       <UButton type="submit" size="xl" block :loading="cargando">Crear</UButton>
     </form>
-    <p v-if="error" class="text-red-600 text-center" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
   </main>
 </template>

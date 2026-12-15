@@ -6,11 +6,15 @@ import { claveDePin, correoInterno } from './supabase'
 export const CODIGO_DEMO = 'demo'
 // El PIN de la demo es público a propósito: el negocio es ficticio y se reinicia solo.
 export const PIN_DEMO = '123456'
-export const USUARIOS_DEMO: Record<Rol, { usuario: string, apodo: string }> = {
-  administrador: { usuario: 'administrador', apodo: 'Administrador' },
-  encargado: { usuario: 'encargado', apodo: 'Encargada' },
-  camarero: { usuario: 'camarero', apodo: 'Camarero' },
-  preparacion: { usuario: 'cocina', apodo: 'Cocina' }
+export const PERFILES_DEMO = ['administrador', 'encargado', 'camarero', 'cocina', 'barra'] as const
+export type PerfilDemo = typeof PERFILES_DEMO[number]
+// Cocina y Barra son dos pantallas de Preparación independientes: cada una ve solo su área
+export const USUARIOS_DEMO: Record<PerfilDemo, { usuario: string, apodo: string, rol: Rol }> = {
+  administrador: { usuario: 'administrador', apodo: 'Administrador', rol: 'administrador' },
+  encargado: { usuario: 'encargado', apodo: 'Encargada', rol: 'encargado' },
+  camarero: { usuario: 'camarero', apodo: 'Camarero', rol: 'camarero' },
+  cocina: { usuario: 'cocina', apodo: 'Cocina', rol: 'preparacion' },
+  barra: { usuario: 'barra', apodo: 'Barra', rol: 'preparacion' }
 }
 const HORAS_ENTRE_REINICIOS = 3
 
@@ -25,7 +29,7 @@ export const asegurarDemo = async (event: H3Event, admin: SupabaseClient, forzar
   }
   const negocioId = negocio!.id as string
 
-  for (const [rol, u] of Object.entries(USUARIOS_DEMO) as [Rol, { usuario: string, apodo: string }][]) {
+  for (const u of Object.values(USUARIOS_DEMO)) {
     const { data: existe } = await admin.from('miembro').select('id').eq('negocio_id', negocioId).eq('usuario', u.usuario).maybeSingle()
     if (existe) continue
     const { data: creado, error } = await admin.auth.admin.createUser({
@@ -34,7 +38,7 @@ export const asegurarDemo = async (event: H3Event, admin: SupabaseClient, forzar
       email_confirm: true
     })
     if (error || !creado.user) throw createError({ statusCode: 500, statusMessage: error?.message ?? 'No se pudo crear la demo' })
-    const { error: e2 } = await admin.from('miembro').insert({ id: creado.user.id, negocio_id: negocioId, usuario: u.usuario, apodo: u.apodo, rol })
+    const { error: e2 } = await admin.from('miembro').insert({ id: creado.user.id, negocio_id: negocioId, usuario: u.usuario, apodo: u.apodo, rol: u.rol })
     if (e2) throw createError({ statusCode: 500, statusMessage: e2.message })
     forzar = true // un usuario nuevo de Preparación necesita ver las áreas
   }
