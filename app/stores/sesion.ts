@@ -9,7 +9,7 @@ export interface MiembroSesion {
   rol: Rol
 }
 
-export interface NegocioSesion { nombre: string, codigo_local: string, es_demo: boolean }
+export interface NegocioSesion { nombre: string, codigo_local: string, es_demo: boolean, alergia_activa: boolean }
 
 export const useSesionStore = defineStore('sesion', () => {
   const { $supabase } = useNuxtApp()
@@ -25,7 +25,7 @@ export const useSesionStore = defineStore('sesion', () => {
     const { data } = await $supabase.from('miembro').select('id, negocio_id, usuario, apodo, rol').eq('id', s.session.user.id).maybeSingle()
     miembro.value = (data as MiembroSesion | null) ?? null
     if (miembro.value) {
-      const { data: n } = await $supabase.from('negocio').select('nombre, codigo_local, es_demo').maybeSingle()
+      const { data: n } = await $supabase.from('negocio').select('nombre, codigo_local, es_demo, alergia_activa').maybeSingle()
       negocio.value = (n as NegocioSesion | null) ?? null
     } else negocio.value = null
   }

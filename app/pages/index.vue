@@ -94,7 +94,7 @@ const suscribirse = (id: string) =>
         </div>
         <div class="relative mx-auto w-full max-w-xl">
           <div class="rounded-2xl border-[6px] border-navy-900 shadow-2xl overflow-hidden bg-white">
-            <img src="/capturas/preparacion.webp" alt="Pantalla de Preparación con los pedidos de cocina" width="1024" height="768" class="w-full h-auto block">
+            <img src="/capturas/preparacion.webp" alt="Pantalla de Preparación con los pedidos de cocina" width="1024" height="844" class="w-full h-auto block">
           </div>
           <div class="absolute -bottom-6 -left-2 sm:-left-8 w-[34%] rounded-[1.6rem] border-[5px] border-navy-900 shadow-2xl overflow-hidden bg-white">
             <img src="/capturas/sala-mapa.webp" alt="Mapa de mesas en el móvil del camarero" width="390" height="844" class="w-full h-auto block">

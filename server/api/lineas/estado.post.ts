@@ -20,7 +20,9 @@ export default defineEventHandler(async (event) => {
     if (nivel === 'compartido' && linea.autor_id !== yo.id) throw prohibido('En este modo solo puedes modificar lo tuyo')
   }
 
-  if (estado === 'en_preparacion' || estado === 'lista') {
+  // Restaurar (lista o servida → pendiente) lo hace Preparación sobre su área; marchar un pase (retenida → pendiente) el camarero
+  const restaurando = estado === 'pendiente' && ['lista', 'servida'].includes(linea.estado)
+  if (estado === 'en_preparacion' || estado === 'lista' || restaurando) {
     // Preparación: solo las áreas que tiene asignadas. Encargado y administrador, todas.
     if (!puede(yo.rol, 'pantalla.ver')) throw prohibido('Sin permiso')
     if (yo.rol === 'preparacion') {

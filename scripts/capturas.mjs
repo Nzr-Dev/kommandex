@@ -21,22 +21,23 @@ const plano = [
   ['5', 20, 62, 'redonda'], ['6', 46, 66, 'rectangular'], ['7', 72, 64, 'cuadrada'], ['8', 88, 84, 'cuadrada']
 ].map(([n, x, y, forma]) => ({ mesa_id: mesaIds[n], x, y, ancho: forma === 'rectangular' ? 24 : 16, alto: 19, forma }))
 
-const lineaLista = (id, nombre, cuenta, num) => ({ id, nombre, cantidad: 2, area_id: 'a2', autor_id: ID, area: { nombre: 'Barra' }, comanda: { cuenta_id: cuenta, cuenta: { cuenta_mesa: [{ mesa: { numero: num } }] } } })
+const lineaLista = (id, nombre, cuenta, num, estado = 'lista', min = 2) => ({ id, nombre, cantidad: 2, area_id: 'a2', autor_id: ID, estado, creada_en: hace(min), liberada_en: null, area: { nombre: 'Barra', cronometro: false, umbral_min: null }, comanda: { cuenta_id: cuenta, cuenta: { cuenta_mesa: [{ mesa: { numero: num } }] } } })
 
 const productos = [
   ['Caña', 2.2, 'c1'], ['Tinto de verano', 3.0, 'c1'], ['Refresco', 2.5, 'c1'], ['Café', 1.6, 'c1'],
   ['Croquetas de jamón', 9.5, 'c2'], ['Hamburguesa', 12.5, 'c2'], ['Patatas bravas', 6.5, 'c2'], ['Ensalada mixta', 8.0, 'c2']
 ].map(([nombre, precio, cat], i) => ({ id: `p${i}`, nombre, precio, imagen: null, categoria_id: cat, estado: 'disponible', modificador_grupo: [] }))
 
-const tarjeta = (cid, num, numMesa, lineas) => lineas.map(([id, nombre, cant, estado, min, nota]) => ({
-  id, nombre, cantidad: cant, nota: nota ?? null, pase: 1, estado, creada_en: hace(min), liberada_en: null, comanda_id: cid,
-  comanda: { numero: num, cuenta: { etiqueta: null, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
+const tarjeta = (cid, num, numMesa, lineas, autor = 'Marta') => lineas.map(([id, nombre, cant, estado, min, nota, extra = {}]) => ({
+  id, nombre, cantidad: cant, nota: nota ?? null, pase: 1, estado, urgente: false, alergia: false, alergia_texto: null, lista_en: estado === 'lista' ? hace(1) : null,
+  creada_en: hace(min), liberada_en: null, comanda_id: cid, ...extra,
+  comanda: { numero: num, autor_nombre: autor, cuenta: { etiqueta: null, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
 }))
 const lineasCocina = [
-  ...tarjeta('k1', 12, '3', [['l1', 'Hamburguesa', 2, 'en_preparacion', 13, 'Una sin cebolla'], ['l2', 'Patatas bravas', 1, 'en_preparacion', 13]]),
-  ...tarjeta('k2', 13, '5', [['l3', 'Croquetas de jamón', 2, 'pendiente', 3], ['l4', 'Ensalada mixta', 1, 'pendiente', 3, 'Sin tomate']]),
-  ...tarjeta('k3', 14, '6', [['l5', 'Hamburguesa', 1, 'pendiente', 1]]),
-  ...tarjeta('k4', 11, '2', [['l6', 'Patatas bravas', 2, 'lista', 9]])
+  ...tarjeta('k1', 12, '3', [['l1', 'Hamburguesa', 2, 'pendiente', 13, 'Una sin cebolla'], ['l2', 'Patatas bravas', 1, 'pendiente', 13]]),
+  ...tarjeta('k2', 13, '5', [['l3', 'Croquetas de jamón', 2, 'pendiente', 3, null, { alergia: true, alergia_texto: 'Frutos secos' }], ['l4', 'Ensalada mixta', 1, 'pendiente', 3, 'Sin tomate']], 'Pablo'),
+  ...tarjeta('k3', 14, '6', [['l5', 'Hamburguesa', 1, 'pendiente', 1, null, { urgente: true }]], 'Pablo'),
+  ...tarjeta('k4', 11, '2', [['l6', 'Patatas bravas', 2, 'lista', 9]], 'Pablo')
 ]
 
 const resumen = {
@@ -55,14 +56,14 @@ function tabla(url, cabeceras) {
   const dev = d => (unico ? (Array.isArray(d) ? d[0] ?? null : d) : d)
   switch (t) {
     case 'miembro': return dev({ id: ID, negocio_id: 'n1', usuario: 'marta', apodo: 'Marta', rol: ROL })
-    case 'negocio': return dev({ nombre: 'Bar La Plaza', codigo_local: 'demo', es_demo: true, nombres_roles: null })
+    case 'negocio': return dev({ nombre: 'Bar La Plaza', codigo_local: 'demo', es_demo: true, alergia_activa: true, nombres_roles: null })
     case 'mesa': return url.searchParams.get('select')?.startsWith('numero') ? dev({ numero: '3' }) : mesas
     case 'zona': return [{ id: 'z1', nombre: 'Sala' }]
-    case 'linea': return url.searchParams.get('select')?.includes('area(nombre)') ? [lineaLista('x1', 'Caña', 'c6', '6'), lineaLista('x2', 'Refresco', 'c6', '6')] : lineasCocina
+    case 'linea': return url.searchParams.get('select')?.includes('area(nombre,') ? [lineaLista('x1', 'Caña', 'c6', '6'), lineaLista('x2', 'Refresco', 'c6', '6'), lineaLista('x3', 'Tapa', 'c3', '3', 'pendiente', 6)] : lineasCocina.filter(l => (url.searchParams.get('estado') ?? '').includes('lista') ? l.estado === 'lista' : l.estado !== 'lista')
     case 'perfil_salon': return dev({ perfil_mesa: plano })
     case 'categoria': return [{ id: 'c1', nombre: 'Bebidas' }, { id: 'c2', nombre: 'Comidas' }]
     case 'producto': return productos
-    case 'nota_rapida': return [{ id: 'n1', texto: 'Sin hielo' }, { id: 'n2', texto: 'Sin gluten' }, { id: 'n3', texto: 'Para compartir' }]
+    case 'nota_rapida': return [{ id: 'n1', texto: 'Sin hielo', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n2', texto: 'Sin gluten', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n3', texto: 'Para compartir', nota_rapida_categoria: [], nota_rapida_producto: [] }]
     case 'carta': return []
     case 'cuenta_mesa': return url.searchParams.get('select') === 'cuenta_id' ? dev({ cuenta_id: 'c3' }) : []
     case 'area': return [{ id: 'a1', nombre: 'Cocina', cronometro: true, umbral_min: 15, sonido: true }]
@@ -122,7 +123,7 @@ try {
   await preparar(tablet)
   p = await tablet.newPage()
   await p.goto(`${base}/pantalla`); await p.waitForSelector('text=Hamburguesa'); await espera(800)
-  await p.screenshot({ path: 'public/capturas/preparacion.png' })
+  await p.screenshot({ path: 'public/capturas/preparacion.png', fullPage: true })
   ROL = 'administrador'
   p = await tablet.newPage()
   await p.goto(`${base}/admin/jornada`); await p.waitForSelector('text=Ventas'); await espera(800)

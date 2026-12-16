@@ -12,10 +12,12 @@ export type PerfilDemo = typeof PERFILES_DEMO[number]
 export const USUARIOS_DEMO: Record<PerfilDemo, { usuario: string, apodo: string, rol: Rol }> = {
   administrador: { usuario: 'administrador', apodo: 'Administrador', rol: 'administrador' },
   encargado: { usuario: 'encargado', apodo: 'Encargada', rol: 'encargado' },
-  camarero: { usuario: 'camarero', apodo: 'Camarero', rol: 'camarero' },
+  camarero: { usuario: 'camarero', apodo: 'Marta', rol: 'camarero' },
   cocina: { usuario: 'cocina', apodo: 'Cocina', rol: 'preparacion' },
   barra: { usuario: 'barra', apodo: 'Barra', rol: 'preparacion' }
 }
+// Segundo camarero ficticio: firma algunos pedidos de ejemplo pero no tiene botón de entrada
+const SIN_ENTRADA = [{ usuario: 'pablo', apodo: 'Pablo', rol: 'camarero' as Rol }]
 const HORAS_ENTRE_REINICIOS = 3
 
 /** Crea la demo si no existe, crea sus usuarios y la reinicia si lleva tiempo sin hacerlo. */
@@ -29,7 +31,7 @@ export const asegurarDemo = async (event: H3Event, admin: SupabaseClient, forzar
   }
   const negocioId = negocio!.id as string
 
-  for (const u of Object.values(USUARIOS_DEMO)) {
+  for (const u of [...Object.values(USUARIOS_DEMO), ...SIN_ENTRADA]) {
     const { data: existe } = await admin.from('miembro').select('id').eq('negocio_id', negocioId).eq('usuario', u.usuario).maybeSingle()
     if (existe) continue
     const { data: creado, error } = await admin.auth.admin.createUser({

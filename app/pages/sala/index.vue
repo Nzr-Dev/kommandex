@@ -8,7 +8,8 @@ interface MesaFila {
 }
 interface ListaFila {
   id: string, nombre: string, cantidad: number, area_id: string | null, autor_id: string | null
-  area: { nombre: string } | null
+  estado: 'pendiente' | 'en_preparacion' | 'lista', creada_en: string, liberada_en: string | null
+  area: { nombre: string, cronometro: boolean, umbral_min: number | null } | null
   comanda: { cuenta_id: string, cuenta: { cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
 
@@ -16,7 +17,9 @@ const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
 const mesas = ref<MesaFila[]>([])
 const zonas = ref<{ id: string, nombre: string }[]>([])
-const listas = ref<ListaFila[]>([])
+const todasLineas = ref<ListaFila[]>([])
+const listas = computed(() => todasLineas.value.filter(l => l.estado === 'lista'))
+const ahora = useAhora()
 const error = ref('')
 const niveles = ref<Record<string, string>>({})
 interface PM { mesa_id: string, x: number, y: number, ancho: number, alto: number, forma: 'cuadrada' | 'redonda' | 'rectangular' }
@@ -29,18 +32,25 @@ const cargar = async () => {
   const [m, z, l, p] = await Promise.all([
     $supabase.from('mesa').select('id, numero, tipo, zona_id, cuenta_mesa(abierta, cuenta_id)').order('numero'),
     $supabase.from('zona').select('id, nombre').order('orden'),
-    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, area(nombre), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').eq('estado', 'lista'),
+    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, estado, creada_en, liberada_en, area(nombre, cronometro, umbral_min), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').in('estado', ['pendiente', 'en_preparacion', 'lista']),
     $supabase.from('perfil_salon').select('perfil_mesa(mesa_id, x, y, ancho, alto, forma)').eq('activo', true).maybeSingle()
   ])
   plano.value = ((p.data?.perfil_mesa ?? []) as PM[]).map(x => ({ ...x, x: Number(x.x), y: Number(x.y), ancho: Number(x.ancho), alto: Number(x.alto) }))
   mesas.value = (m.data ?? []) as unknown as MesaFila[]
   zonas.value = z.data ?? []
-  listas.value = (l.data ?? []) as unknown as ListaFila[]
+  todasLineas.value = (l.data ?? []) as unknown as ListaFila[]
   const cuentas = [...new Set(listas.value.map(x => x.comanda?.cuenta_id).filter((x): x is string => !!x))]
   if (cuentas.length) {
     const { data: n } = await $supabase.rpc('mis_niveles_cuentas', { p_cuentas: cuentas })
     niveles.value = Object.fromEntries(((n ?? []) as { cuenta_id: string, nivel: string }[]).map(x => [x.cuenta_id, x.nivel]))
   }
+}
+// Aviso con vibración larga cuando algo propio pasa a «listo» (solo con la app abierta)
+let listasPrevias: Set<string> | null = null
+const avisarNuevas = () => {
+  const ahoraIds = new Set(avisos.value.flatMap(a => a.ids))
+  if (listasPrevias && [...ahoraIds].some(id => !listasPrevias!.has(id))) vibrar([400, 150, 400, 150, 400])
+  listasPrevias = ahoraIds
 }
 onMounted(async () => {
   vista.value = (localStorage.getItem('kx-vista') as typeof vista.value) ?? 'mapa'
@@ -58,7 +68,7 @@ const items = computed<ItemMapa[]>(() => plano.value.flatMap((p) => {
   const cuenta = cuentaDe(m.id)
   return [{
     mesaId: m.id, numero: m.numero, x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, forma: p.forma,
-    ocupada: !!cuenta, avisos: avisosDe(m), grupo: marcaDe(m.id), seleccionada: elegidas.value.includes(m.id)
+    ocupada: !!cuenta, avisos: avisosDe(m), puntos: puntosDe(m.id), grupo: marcaDe(m.id), seleccionada: elegidas.value.includes(m.id)
   }]
 }))
 
@@ -87,6 +97,25 @@ const confirmarJuntar = async () => {
   await cargar()
 }
 
+// Puntos por mesa: amarillo en preparación, verde listo para servir, rojo si pasa el tiempo del área
+interface Puntos { amarillo: number, verde: number, rojo: number }
+const puntosPorCuenta = computed(() => {
+  const m = new Map<string, Puntos>()
+  for (const l of todasLineas.value) {
+    const c = l.comanda?.cuenta_id
+    if (!c) continue
+    const p = m.get(c) ?? { amarillo: 0, verde: 0, rojo: 0 }
+    if (l.estado === 'lista') p.verde += l.cantidad
+    else {
+      const tarde = !!l.area?.cronometro && !!l.area.umbral_min && minutosDesde(l.liberada_en ?? l.creada_en, ahora.value) >= l.area.umbral_min
+      if (tarde) p.rojo += l.cantidad
+      else p.amarillo += l.cantidad
+    }
+    m.set(c, p)
+  }
+  return m
+})
+const puntosDe = (id: string): Puntos | null => { const c = cuentaDe(id); return c ? puntosPorCuenta.value.get(c) ?? null : null }
 const ocupada = (m: MesaFila) => m.cuenta_mesa.some(c => c.abierta)
 const avisosDe = (m: MesaFila) => {
   const cuentaId = m.cuenta_mesa.find(c => c.abierta)?.cuenta_id
@@ -113,6 +142,7 @@ const avisos = computed(() => {
   }
   return [...mapa.values()]
 })
+watch(avisos, avisarNuevas)
 const { vibrar } = useVibracion()
 const servir = async (ids: string[]) => {
   vibrar(40)
@@ -164,10 +194,15 @@ const servir = async (ids: string[]) => {
         >
           {{ m.numero }}
           <span v-if="marcaDe(m.id)" class="absolute -bottom-2 -left-2 size-7 rounded-full text-white text-sm font-bold flex items-center justify-center" :class="marcaDe(m.id)!.fondo" :aria-label="`Grupo ${marcaDe(m.id)!.letra}`">{{ marcaDe(m.id)!.letra }}</span>
-          <span v-if="avisosDe(m)" class="absolute -top-2 -right-2 size-7 rounded-full bg-green-600 text-white text-sm flex items-center justify-center">{{ avisosDe(m) }}</span>
+          <SalaPuntos v-if="puntosDe(m.id)" :puntos="puntosDe(m.id)!" class="absolute -top-2 -right-2" />
         </NuxtLink>
       </div>
     </section>
+    <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm opacity-80" aria-label="Leyenda">
+      <span class="inline-flex items-center gap-1"><i class="size-3 rounded-full bg-amber-400" />En preparación</span>
+      <span class="inline-flex items-center gap-1"><i class="size-3 rounded-full bg-green-600" />Listo para servir</span>
+      <span class="inline-flex items-center gap-1"><i class="size-3 rounded-full bg-red-600" />Tarda demasiado</span>
+    </p>
     <p v-if="!grupos.length && !plano.length" class="opacity-70 text-center">Aún no hay mesas. El administrador las crea en Administración → Mesas.</p>
   </div>
 </template>

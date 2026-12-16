@@ -8,7 +8,10 @@ export const lineaNuevaSchema = z.object({
   cantidad: z.number().int().min(1).max(99),
   nota: z.string().trim().max(200).optional(),
   pase: z.number().int().min(1).max(9).default(1),
-  opcionIds: z.array(z.string().uuid()).max(20).default([])
+  opcionIds: z.array(z.string().uuid()).max(20).default([]),
+  urgente: z.boolean().default(false),
+  alergia: z.boolean().default(false),
+  alergiaTexto: z.string().trim().max(120).optional()
 })
 
 export const enviarComandaSchema = z.object({
@@ -24,6 +27,11 @@ export const cambiarEstadoSchema = z.object({
   lineaId: z.string().uuid(),
   estado: z.enum(ESTADOS_LINEA),
   motivo: z.string().trim().max(200).optional()
+})
+
+export const urgenteSchema = z.object({
+  lineaIds: z.array(z.string().uuid()).min(1).max(60),
+  urgente: z.boolean()
 })
 
 export const cuentaSchema = z.object({ cuentaId: z.string().uuid(), reabrir: z.boolean().default(false) })

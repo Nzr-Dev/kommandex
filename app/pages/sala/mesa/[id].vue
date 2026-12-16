@@ -7,8 +7,9 @@ interface Prod {
   id: string, nombre: string, precio: number, imagen: string | null, categoria_id: string | null
   estado: 'disponible' | 'agotado' | 'oculto', modificador_grupo: Grupo[]
 }
-interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[] }
-interface Linea { id: string, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, area: { nombre: string } | null }
+interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[], alergia: boolean, alergiaTexto: string }
+interface Nota { id: string, texto: string, categorias: string[], productos: string[] }
+interface Linea { id: string, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, area: { nombre: string } | null }
 interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
 
 const route = useRoute()
@@ -25,7 +26,8 @@ const cuentaId = ref<string | null>(null)
 const comandas = ref<Comanda[]>([])
 const categorias = ref<{ id: string, nombre: string }[]>([])
 const productos = ref<Prod[]>([])
-const notas = ref<{ id: string, texto: string }[]>([])
+const notas = ref<Nota[]>([])
+const urgente = ref(false)
 const pestana = ref<'carta' | 'pedido' | 'cuenta'>('carta')
 const categoria = ref<string>('')
 const carrito = ref<Item[]>([])
@@ -47,11 +49,12 @@ const cargarCarta = async () => {
   const [c, p, n, cartas] = await Promise.all([
     $supabase.from('categoria').select('id, nombre').order('orden'),
     $supabase.from('producto').select('id, nombre, precio, imagen, categoria_id, estado, modificador_grupo(id, nombre, obligatorio, modificador_opcion(id, nombre, suplemento))').neq('estado', 'oculto').order('orden'),
-    $supabase.from('nota_rapida').select('id, texto').order('texto'),
+    $supabase.from('nota_rapida').select('id, texto, nota_rapida_categoria(categoria_id), nota_rapida_producto(producto_id)').order('texto'),
     $supabase.from('carta').select('id, carta_producto(producto_id)').eq('activa', true)
   ])
   categorias.value = c.data ?? []
-  notas.value = n.data ?? []
+  notas.value = ((n.data ?? []) as unknown as { id: string, texto: string, nota_rapida_categoria: { categoria_id: string }[], nota_rapida_producto: { producto_id: string }[] }[])
+    .map(x => ({ id: x.id, texto: x.texto, categorias: x.nota_rapida_categoria.map(c => c.categoria_id), productos: x.nota_rapida_producto.map(p => p.producto_id) }))
   let lista = (p.data ?? []) as unknown as Prod[]
   const permitidos = new Set((cartas.data ?? []).flatMap(x => (x.carta_producto as { producto_id: string }[]).map(y => y.producto_id)))
   if (cartas.data?.length) lista = lista.filter(x => permitidos.has(x.id))
@@ -84,7 +87,7 @@ const cargarMesa = async () => {
   creadaPor.value = cu?.creada_por ?? null
   mesasCuenta.value = (mc ?? []).map(x => x.mesa as unknown as { id: string, numero: string }).filter(Boolean)
   const { data } = await $supabase.from('comanda')
-    .select('id, numero, enviada_en, linea(id, autor_id, nombre, precio, cantidad, nota, pase, estado, area(nombre))')
+    .select('id, numero, enviada_en, linea(id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, area(nombre))')
     .eq('cuenta_id', cuentaId.value).order('numero')
   comandas.value = (data ?? []) as unknown as Comanda[]
 }
@@ -99,7 +102,7 @@ const anadir = (p: Prod, ops: Opcion[] = []) => {
   const clave = claveItem(p, ops, '', 1)
   const ya = carrito.value.find(i => i.clave === clave)
   if (ya) ya.cantidad++
-  else carrito.value.push({ clave, producto: p, cantidad: 1, nota: '', pase: 1, opciones: ops })
+  else carrito.value.push({ clave, producto: p, cantidad: 1, nota: '', pase: 1, opciones: ops, alergia: false, alergiaTexto: '' })
 }
 const { vibrar } = useVibracion()
 // Producto recién pulsado: se resalta un momento para que se vea que el toque ha contado
@@ -138,6 +141,16 @@ const totalPedido = computed(() => carrito.value.reduce((s, i) => s + precioItem
 const unidades = computed(() => carrito.value.reduce((s, i) => s + i.cantidad, 0))
 const quitar = (i: Item) => { i.cantidad--; if (i.cantidad <= 0) carrito.value = carrito.value.filter(x => x !== i) }
 const notaRapida = (i: Item, t: string) => { i.nota = i.nota ? `${i.nota}, ${t}` : t }
+// Notas rápidas de un producto: las generales más las de su categoría o de él mismo
+const notasDe = (p: Prod) => notas.value.filter(n =>
+  (!n.categorias.length && !n.productos.length) || n.productos.includes(p.id) || (!!p.categoria_id && n.categorias.includes(p.categoria_id)))
+const alergiaActiva = computed(() => sesion.negocio?.alergia_activa !== false)
+const alternarAlergia = (i: Item) => { i.alergia = !i.alergia; if (!i.alergia) i.alergiaTexto = ''; vibrar(25) }
+const alergiaATodo = () => {
+  const todas = carrito.value.every(i => i.alergia)
+  for (const i of carrito.value) { i.alergia = !todas; if (todas) i.alergiaTexto = '' }
+  vibrar(40)
+}
 
 const enviar = async () => {
   if (!carrito.value.length || enviando.value) return
@@ -151,13 +164,15 @@ const enviar = async () => {
     comensales: !cuentaId.value && comensales.value ? Number(comensales.value) : undefined,
     claveUnica: claveEnvio.value,
     lineas: carrito.value.map(i => ({
-      productoId: i.producto.id, cantidad: i.cantidad, nota: i.nota || undefined, pase: i.pase, opcionIds: i.opciones.map(o => o.id)
+      productoId: i.producto.id, cantidad: i.cantidad, nota: i.nota || undefined, pase: i.pase, opcionIds: i.opciones.map(o => o.id),
+      urgente: urgente.value, alergia: i.alergia, alergiaTexto: i.alergia && i.alergiaTexto.trim() ? i.alergiaTexto.trim() : undefined
     }))
   }
   let enviado = false
   const terminar = async () => {
     claveEnvio.value = null
     carrito.value = []
+    urgente.value = false
     pestana.value = 'cuenta'
     await cargarMesa()
   }
@@ -188,6 +203,15 @@ const cambiar = async (lineaId: string, est: string, motivo?: string) => {
   } catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo cambiar' }
   await cargarMesa()
 }
+const comandaUrgente = (c: Comanda) => c.linea.some(l => l.urgente && ['pendiente', 'en_preparacion', 'retenida'].includes(l.estado))
+const alternarUrgente = async (c: Comanda) => {
+  const ids = c.linea.filter(l => ['pendiente', 'en_preparacion', 'retenida'].includes(l.estado) && puedoTocar(l)).map(l => l.id)
+  if (!ids.length) return
+  error.value = ''
+  try { await sesion.api('/api/lineas/urgente', { lineaIds: ids, urgente: !comandaUrgente(c) }); vibrar(40) }
+  catch (e) { error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo marcar' }
+  await cargarMesa()
+}
 const marchar = async (ids: string[]) => { await Promise.all(ids.map(id => cambiar(id, 'pendiente'))) }
 const cerrar = async () => {
   if (!cuentaId.value || !window.confirm('¿Cerrar la cuenta de esta mesa?')) return
@@ -212,7 +236,7 @@ const mesasAccion = async (accion: 'juntar' | 'separar' | 'mover', mesa: string,
 const lineasVivas = computed(() => comandas.value.flatMap(c => c.linea).filter(l => l.estado !== 'anulada'))
 const totalCuenta = computed(() => lineasVivas.value.reduce((s, l) => s + Number(l.precio) * l.cantidad, 0))
 const etiquetaEstado: Record<string, string> = {
-  pendiente: 'Enviada', retenida: 'Retenida', en_preparacion: 'En preparación', lista: 'Lista', servida: 'Servida', anulada: 'Anulada'
+  pendiente: 'En preparación', retenida: 'Retenida', en_preparacion: 'En preparación', lista: 'Lista', servida: 'Servida', anulada: 'Anulada'
 }
 const euros = (n: number) => `${n.toFixed(2)} €`
 const retenidasPorPase = (c: Comanda) => {
@@ -277,14 +301,33 @@ const retenidasPorPase = (c: Comanda) => {
           />
         </div>
         <UInput v-model="i.nota" size="lg" placeholder="Nota (sin sal, para llevar…)" />
-        <div v-if="notas.length" class="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none]">
-          <UButton v-for="n in notas" :key="n.id" size="sm" variant="soft" class="shrink-0" @click="notaRapida(i, n.texto)">{{ n.texto }}</UButton>
+        <div v-if="alergiaActiva || notasDe(i.producto).length" class="flex gap-2 overflow-x-auto pt-1 pb-4 [scrollbar-width:none]">
+          <button
+            v-if="alergiaActiva" type="button"
+            class="shrink-0 inline-flex items-center gap-1 rounded-lg border-2 px-3 py-1.5 text-sm font-bold"
+            :class="i.alergia ? 'border-red-600 bg-red-600 text-white' : 'border-red-600 text-red-700 dark:text-red-300'"
+            :aria-pressed="i.alergia" @click="alternarAlergia(i)"
+          ><UIcon name="i-lucide-triangle-alert" class="size-5" :class="i.alergia ? '' : 'text-amber-500'" />Alergia</button>
+          <UButton v-for="n in notasDe(i.producto)" :key="n.id" size="sm" variant="soft" class="shrink-0" @click="notaRapida(i, n.texto)">{{ n.texto }}</UButton>
         </div>
+        <UInput
+          v-if="i.alergia" v-model="i.alergiaTexto" size="lg" maxlength="120" color="error"
+          placeholder="¿A qué? (opcional: se avisa igualmente)" icon="i-lucide-triangle-alert"
+        />
       </div>
 
       <div v-if="!cuentaId && carrito.length" class="grid grid-cols-2 gap-2">
         <UInput v-model="etiqueta" size="xl" placeholder="Etiqueta (opcional)" />
         <UInput v-model="comensales" size="xl" type="number" min="1" placeholder="Personas" />
+      </div>
+      <div v-if="carrito.length" class="grid grid-cols-2 gap-2">
+        <UButton
+          size="xl" block :variant="carrito.every(i => i.alergia) ? 'solid' : 'outline'" color="error" icon="i-lucide-triangle-alert"
+          :class="alergiaActiva ? '' : 'hidden'" @click="alergiaATodo"
+        >Alergia en toda la comanda</UButton>
+        <UButton size="xl" block :variant="urgente ? 'solid' : 'outline'" color="error" icon="i-lucide-flame" :aria-pressed="urgente" @click="urgente = !urgente; vibrar(25)">
+          {{ urgente ? 'Urgente ✓' : 'Marcar urgente' }}
+        </UButton>
       </div>
       <UButton v-if="carrito.length" size="xl" block :loading="enviando" @click="enviar">Enviar · {{ euros(totalPedido) }}</UButton>
     </section>
@@ -294,12 +337,15 @@ const retenidasPorPase = (c: Comanda) => {
       <p v-if="!cuentaId" class="opacity-70 text-center">Esta mesa no tiene cuenta abierta.</p>
       <div v-for="c in comandas" :key="c.id" class="border border-default rounded-xl p-3 flex flex-col gap-2">
         <div class="flex justify-between opacity-70 text-sm">
-          <span>Comanda {{ c.numero }}</span>
+          <span class="flex items-center gap-2">Comanda {{ c.numero }}
+            <span v-if="comandaUrgente(c)" class="inline-flex items-center gap-1 rounded bg-red-600 text-white text-xs font-bold px-1.5 py-0.5"><UIcon name="i-lucide-flame" class="size-3" />URGENTE</span>
+          </span>
           <span>{{ new Date(c.enviada_en).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) }}</span>
         </div>
         <div v-for="l in c.linea" :key="l.id" class="flex flex-col gap-1" :class="l.estado === 'anulada' ? 'opacity-50 line-through' : ''">
           <div class="flex items-center gap-2">
-            <span class="flex-1">{{ l.cantidad }} × {{ l.nombre }}<em v-if="l.nota" class="opacity-70"> · {{ l.nota }}</em></span>
+            <span class="flex-1">{{ l.cantidad }} × {{ l.nombre }}<em v-if="l.nota" class="opacity-70"> · {{ l.nota }}</em>
+              <span v-if="l.alergia" class="ml-1 inline-flex items-center gap-1 rounded border border-red-600 px-1 text-xs font-bold text-red-700 dark:text-red-300 no-underline"><UIcon name="i-lucide-triangle-alert" class="size-3 text-amber-500" />Alergia<template v-if="l.alergia_texto">: {{ l.alergia_texto }}</template></span></span>
             <span class="text-sm px-2 rounded-full bg-blue-100 text-blue-900">{{ etiquetaEstado[l.estado] }}</span>
           </div>
           <div class="flex gap-2">
@@ -311,6 +357,10 @@ const retenidasPorPase = (c: Comanda) => {
             <UButton type="submit" size="lg" color="error">Confirmar</UButton>
           </form>
         </div>
+        <UButton
+          v-if="c.linea.some(l => ['pendiente', 'en_preparacion', 'retenida'].includes(l.estado) && puedoTocar(l))"
+          size="lg" variant="outline" color="error" icon="i-lucide-flame" @click="alternarUrgente(c)"
+        >{{ comandaUrgente(c) ? 'Quitar urgente' : 'Marcar urgente' }}</UButton>
         <UButton v-for="[pase, ids] in retenidasPorPase(c)" :key="pase" size="xl" color="warning" block @click="marchar(ids)">Marchar pase {{ pase }}</UButton>
       </div>
 

@@ -5,7 +5,7 @@ definePageMeta({ layout: 'admin', middleware: 'rol', roles: ['administrador'] })
 const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
 const form = reactive({
-  nombre: '', modo_mesas: 'abierto', cierre_automatico_hora: '',
+  nombre: '', modo_mesas: 'abierto', cierre_automatico_hora: '', alergia_activa: true,
   nombres_roles: {} as Partial<Record<Rol, string>>
 })
 interface Excepcion { id: string, miembro_id: string | null, zona_id: string | null, modo: string }
@@ -55,6 +55,7 @@ onMounted(async () => {
   form.modo_mesas = data.modo_mesas
   form.cierre_automatico_hora = data.cierre_automatico_hora?.slice(0, 5) ?? ''
   form.nombres_roles = { ...data.nombres_roles }
+  form.alergia_activa = data.alergia_activa !== false
 })
 
 const { cargar: cargarNombres } = useNombresRol()
@@ -65,7 +66,8 @@ const guardar = async () => {
     nombre: form.nombre.trim(),
     modo_mesas: form.modo_mesas,
     cierre_automatico_hora: form.cierre_automatico_hora || null,
-    nombres_roles: nombres
+    nombres_roles: nombres,
+    alergia_activa: form.alergia_activa
   }).eq('id', sesion.miembro?.negocio_id ?? '')
   if (e) error.value = e.message
   else {
@@ -117,6 +119,12 @@ const guardar = async () => {
       <h2 class="font-medium">Cierre de jornada automático</h2>
       <p class="opacity-70">Déjalo vacío para cerrar solo a mano. Las mesas abiertas no se cierran: pasan a la jornada siguiente.</p>
       <UInput v-model="form.cierre_automatico_hora" size="xl" type="time" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <h2 class="font-medium">Aviso de alergia</h2>
+      <p class="opacity-70">Añade un botón «Alergia» destacado a cada producto al tomar nota. En Preparación sale en rojo con un aviso muy visible.</p>
+      <USwitch v-model="form.alergia_activa" label="Mostrar el botón de alergia" size="xl" />
     </div>
 
     <div class="flex flex-col gap-2">

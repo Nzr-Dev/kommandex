@@ -3,7 +3,7 @@ import type { MarcaGrupo } from '~/utils/gruposMesa'
 export interface ItemMapa {
   mesaId: string, numero: string, x: number, y: number, ancho: number, alto: number
   forma: 'cuadrada' | 'redonda' | 'rectangular'
-  ocupada: boolean, avisos: number, grupo: MarcaGrupo | null, seleccionada: boolean
+  ocupada: boolean, avisos: number, puntos: { amarillo: number, verde: number, rojo: number } | null, grupo: MarcaGrupo | null, seleccionada: boolean
 }
 defineProps<{ items: ItemMapa[] }>()
 const emit = defineEmits<{ tocar: [mesaId: string] }>()
@@ -46,7 +46,7 @@ const estilo = (i: ItemMapa) => {
       {{ i.numero }}
       <span v-if="i.seleccionada" class="absolute -top-2 -left-2 size-6 rounded-full bg-amber-400 text-navy-950 text-xs flex items-center justify-center" aria-hidden="true">✓</span>
       <span v-if="i.grupo" class="absolute -bottom-2 -left-2 size-6 rounded-full text-white text-xs font-bold flex items-center justify-center" :class="i.grupo.fondo" :aria-label="`Grupo ${i.grupo.letra}`">{{ i.grupo.letra }}</span>
-      <span v-if="i.avisos" class="absolute -top-2 -right-2 size-6 rounded-full bg-green-600 text-white text-xs flex items-center justify-center">{{ i.avisos }}</span>
+      <SalaPuntos v-if="i.puntos" :puntos="i.puntos" class="absolute -top-2 -right-2" />
     </button>
   </div>
 </template>

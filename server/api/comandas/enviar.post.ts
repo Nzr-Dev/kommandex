@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
       lineas.push({
         producto_id: p.id, area_id: areaId, nombre: p.nombre + sufijo,
         precio: i === 0 ? precio : 0, cantidad: l.cantidad, nota: l.nota ?? null, pase: l.pase,
+        urgente: l.urgente, alergia: l.alergia, alergia_texto: l.alergia ? (l.alergiaTexto ?? null) : null,
         descuenta: i === 0 // el stock se descuenta una sola vez por producto
       })
     })
