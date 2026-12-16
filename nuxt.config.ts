@@ -15,7 +15,8 @@ export default defineNuxtConfig({
       ]
     }
   },
-  colorMode: { preference: 'light', fallback: 'light' },
+  // Claro por defecto y siempre manual (sin seguir el sistema). La clave nueva ignora preferencias guardadas antes.
+  colorMode: { preference: 'light', fallback: 'light', storageKey: 'kx-tema' },
   routeRules: { '/planes': { redirect: '/#planes' } },
   i18n: {
     defaultLocale: 'es',

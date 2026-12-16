@@ -1,6 +1,6 @@
 import { inicioDeRol } from '~~/shared/permisos'
 
-const PUBLICAS = ['/', '/entrar', '/registro', '/demo']
+const PUBLICAS = ['/', '/entrar', '/registro', '/demo', '/recuperar', '/restablecer']
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (import.meta.server) return // la sesión vive en el navegador
@@ -16,7 +16,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   // Con sesión pero sin negocio: es un administrador recién confirmado
-  if (!sesion.miembro) return to.path === '/registro/negocio' ? undefined : navigateTo('/registro/negocio')
+  if (!sesion.miembro) return ['/registro/negocio', '/restablecer'].includes(to.path) ? undefined : navigateTo('/registro/negocio')
 
   if (to.path === '/entrar' || to.path === '/registro') return navigateTo(inicioDeRol(sesion.miembro.rol))
 })

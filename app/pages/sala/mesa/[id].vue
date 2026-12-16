@@ -101,8 +101,21 @@ const anadir = (p: Prod, ops: Opcion[] = []) => {
   if (ya) ya.cantidad++
   else carrito.value.push({ clave, producto: p, cantidad: 1, nota: '', pase: 1, opciones: ops })
 }
+const { vibrar } = useVibracion()
+// Producto recién pulsado: se resalta un momento para que se vea que el toque ha contado
+const ultimo = ref<string | null>(null)
+const unidadesDe = (p: Prod) => carrito.value.filter(i => i.producto.id === p.id).reduce((n, i) => n + i.cantidad, 0)
+const titulo = computed(() => {
+  const nums = cuentaId.value && mesasCuenta.value.length
+    ? mesasCuenta.value.map(m => m.numero)
+    : [mesa.value?.numero, ...(cuentaId.value ? [] : con.value.map(id => libres.value.find(l => l.id === id)?.numero))].filter(Boolean) as string[]
+  return `${nums.length > 1 ? 'Mesas' : 'Mesa'} ${nums.join(' + ')}`
+})
 const tocar = (p: Prod) => {
   if (p.estado === 'agotado') return
+  vibrar(25)
+  ultimo.value = p.id
+  setTimeout(() => { if (ultimo.value === p.id) ultimo.value = null }, 600)
   if (p.modificador_grupo.length) eligiendo.value = { producto: p, elegidas: {} }
   else anadir(p)
 }
@@ -211,7 +224,7 @@ const retenidasPorPase = (c: Comanda) => {
 
 <template>
   <div class="flex flex-col gap-4">
-    <h2 class="text-2xl font-semibold">Mesa {{ [mesa?.numero, ...(cuentaId ? [] : con.map(id => libres.find(l => l.id === id)?.numero))].filter(Boolean).join(' + ') }}</h2>
+    <h2 class="text-2xl font-semibold">{{ titulo }}</h2>
     <p v-if="estado === 'caido'" class="rounded-lg bg-amber-100 text-amber-900 p-2 text-center" role="status">Sin conexión. Reconectando…</p>
     <p v-if="error" class="text-red-600" role="alert">{{ error }}</p>
     <p v-if="aviso" role="status" class="rounded-lg border border-amber-500 p-2">{{ aviso }}</p>
@@ -224,18 +237,20 @@ const retenidasPorPase = (c: Comanda) => {
 
     <!-- CARTA -->
     <section v-if="pestana === 'carta'" class="flex flex-col gap-3">
-      <div class="flex gap-2 overflow-x-auto pb-1">
+      <div class="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none]">
         <UButton v-for="c in categorias" :key="c.id" size="lg" :variant="categoria === c.id ? 'solid' : 'soft'" class="shrink-0" @click="categoria = c.id">{{ c.nombre }}</UButton>
       </div>
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-2 gap-3 px-2 pt-2">
         <button
           v-for="p in visibles" :key="p.id" type="button"
-          class="min-h-20 rounded-xl border-2 border-default p-2 text-left flex flex-col gap-1 disabled:opacity-40"
+          class="relative min-h-20 rounded-xl border-2 p-2 text-left flex flex-col gap-1 disabled:opacity-40 transition-transform active:scale-95"
+          :class="[ultimo === p.id ? 'ring-4 ring-sky-400 border-sky-500 scale-105' : unidadesDe(p) ? 'border-navy-600 bg-navy-50' : 'border-default']"
           :disabled="p.estado === 'agotado'" @click="tocar(p)"
         >
           <img v-if="p.imagen" :src="p.imagen" alt="" class="h-20 w-full rounded-lg object-cover" loading="lazy">
           <span class="font-medium leading-tight">{{ p.nombre }}</span>
           <span class="text-sm opacity-70">{{ p.estado === 'agotado' ? 'Agotado' : euros(Number(p.precio)) }}</span>
+          <span v-if="unidadesDe(p)" class="absolute -top-2 -right-2 min-w-7 h-7 px-1 rounded-full bg-navy-900 text-white text-sm font-bold flex items-center justify-center" aria-label="Unidades en el pedido">×{{ unidadesDe(p) }}</span>
         </button>
       </div>
       <p v-if="!visibles.length" class="opacity-70 text-center">No hay productos en esta categoría.</p>
@@ -262,14 +277,14 @@ const retenidasPorPase = (c: Comanda) => {
           />
         </div>
         <UInput v-model="i.nota" size="lg" placeholder="Nota (sin sal, para llevar…)" />
-        <div v-if="notas.length" class="flex gap-2 overflow-x-auto">
+        <div v-if="notas.length" class="flex gap-2 overflow-x-auto pb-3 [scrollbar-width:none]">
           <UButton v-for="n in notas" :key="n.id" size="sm" variant="soft" class="shrink-0" @click="notaRapida(i, n.texto)">{{ n.texto }}</UButton>
         </div>
       </div>
 
       <div v-if="!cuentaId && carrito.length" class="grid grid-cols-2 gap-2">
         <UInput v-model="etiqueta" size="xl" placeholder="Etiqueta (opcional)" />
-        <UInput v-model="comensales" size="xl" type="number" min="1" placeholder="Comensales" />
+        <UInput v-model="comensales" size="xl" type="number" min="1" placeholder="Personas" />
       </div>
       <UButton v-if="carrito.length" size="xl" block :loading="enviando" @click="enviar">Enviar · {{ euros(totalPedido) }}</UButton>
     </section>

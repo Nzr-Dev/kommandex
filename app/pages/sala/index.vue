@@ -50,14 +50,15 @@ watch(vista, v => localStorage.setItem('kx-vista', v))
 const { estado } = useTiempoReal(cargar)
 
 const cuentaDe = (id: string) => mesas.value.find(m => m.id === id)?.cuenta_mesa.find(c => c.abierta)?.cuenta_id ?? null
+const marcas = computed(() => marcasDeGrupos(mesas.value.map(m => ({ numero: m.numero, cuentaId: cuentaDe(m.id) }))))
+const marcaDe = (id: string) => { const c = cuentaDe(id); return c ? marcas.value.get(c) ?? null : null }
 const items = computed<ItemMapa[]>(() => plano.value.flatMap((p) => {
   const m = mesas.value.find(x => x.id === p.mesa_id)
   if (!m) return [] // no la ves (modo asignado) o no existe
   const cuenta = cuentaDe(m.id)
-  const compartidas = cuenta ? mesas.value.filter(x => cuentaDe(x.id) === cuenta).length : 0
   return [{
     mesaId: m.id, numero: m.numero, x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, forma: p.forma,
-    ocupada: !!cuenta, avisos: avisosDe(m), grupo: compartidas > 1 ? cuenta : null, seleccionada: elegidas.value.includes(m.id)
+    ocupada: !!cuenta, avisos: avisosDe(m), grupo: marcaDe(m.id), seleccionada: elegidas.value.includes(m.id)
   }]
 }))
 
@@ -100,19 +101,21 @@ const grupos = computed(() => {
 
 // Avisos: «Mesa 5: bebidas listas». Un toque los marca como servidos.
 const avisos = computed(() => {
-  const mapa = new Map<string, { clave: string, cuentaId: string, texto: string, ids: string[] }>()
+  const mapa = new Map<string, { clave: string, cuentaId: string, mesa: string, area: string, ids: string[] }>()
   // Aviso solo de lo que puedes servir: lo propio en «compartido», todo en «abierto» o mesas asignadas
   const mio = (l: ListaFila) => niveles.value[l.comanda?.cuenta_id ?? ''] === 'total' || l.autor_id === sesion.miembro?.id
   for (const l of listas.value.filter(mio)) {
     const mesasTxt = (l.comanda?.cuenta?.cuenta_mesa ?? []).map(c => c.mesa?.numero).filter(Boolean).join('+')
     const clave = `${l.comanda?.cuenta_id}|${l.area_id}`
-    const a = mapa.get(clave) ?? { clave, cuentaId: l.comanda?.cuenta_id ?? '', texto: `Mesa ${mesasTxt}: ${l.area?.nombre ?? 'pedido'} listo`, ids: [] }
+    const a = mapa.get(clave) ?? { clave, cuentaId: l.comanda?.cuenta_id ?? '', mesa: `${mesasTxt.includes('+') ? 'Mesas' : 'Mesa'} ${mesasTxt}`, area: l.area?.nombre ?? 'Pedido', ids: [] }
     a.ids.push(l.id)
     mapa.set(clave, a)
   }
   return [...mapa.values()]
 })
+const { vibrar } = useVibracion()
 const servir = async (ids: string[]) => {
+  vibrar(40)
   error.value = ''
   try {
     await Promise.all(ids.map(lineaId => sesion.api('/api/lineas/estado', { lineaId, estado: 'servida' })))
@@ -128,7 +131,10 @@ const servir = async (ids: string[]) => {
 
     <section v-if="avisos.length" class="flex flex-col gap-2">
       <h2 class="font-semibold">Para servir</h2>
-      <UButton v-for="a in avisos" :key="a.clave" size="xl" color="success" block @click="servir(a.ids)">{{ a.texto }} · tocar al servir</UButton>
+      <UButton v-for="a in avisos" :key="a.clave" size="xl" color="success" block class="justify-between" @click="servir(a.ids)">
+        <span><strong class="font-extrabold">{{ a.mesa }}</strong> · {{ a.area }} listo</span>
+        <span class="text-sm font-normal opacity-90 flex items-center gap-1">Marcar servido <UIcon name="i-lucide-check" class="size-5" /></span>
+      </UButton>
     </section>
 
     <div v-if="plano.length" class="grid grid-cols-2 gap-2">
@@ -154,9 +160,10 @@ const servir = async (ids: string[]) => {
         <NuxtLink
           v-for="m in g.mesas" :key="m.id" :to="`/sala/mesa/${m.id}`"
           class="relative min-h-20 rounded-xl border-2 flex items-center justify-center text-xl font-semibold transition-transform active:scale-95 active:ring-4 active:ring-sky-400 focus-visible:ring-4 focus-visible:ring-sky-400"
-          :class="ocupada(m) ? 'bg-navy-700 text-white border-navy-700' : 'border-navy-200'"
+          :class="[ocupada(m) ? 'bg-navy-700 text-white border-navy-700' : 'border-navy-200', marcaDe(m.id) ? `ring-4 ${marcaDe(m.id)!.anillo}` : '']"
         >
           {{ m.numero }}
+          <span v-if="marcaDe(m.id)" class="absolute -bottom-2 -left-2 size-7 rounded-full text-white text-sm font-bold flex items-center justify-center" :class="marcaDe(m.id)!.fondo" :aria-label="`Grupo ${marcaDe(m.id)!.letra}`">{{ marcaDe(m.id)!.letra }}</span>
           <span v-if="avisosDe(m)" class="absolute -top-2 -right-2 size-7 rounded-full bg-green-600 text-white text-sm flex items-center justify-center">{{ avisosDe(m) }}</span>
         </NuxtLink>
       </div>

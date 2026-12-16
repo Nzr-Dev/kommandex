@@ -9,6 +9,13 @@ const menuMovil = [
   ]
 ]
 const anio = new Date().getFullYear()
+// El botón dice a dónde lleva según el perfil con el que se entró
+const destino = computed(() => {
+  const r = sesion.miembro?.rol
+  return r === 'preparacion' ? { to: '/pantalla', texto: 'Ir a Preparación' }
+    : r === 'camarero' ? { to: '/sala', texto: 'Ir a Sala' }
+      : { to: '/admin', texto: 'Ir a Administración' }
+})
 </script>
 
 <template>
@@ -26,8 +33,9 @@ const anio = new Date().getFullYear()
           <UButton to="/demo" variant="ghost" color="neutral">Demo</UButton>
         </nav>
         <div class="ml-auto flex items-center gap-2">
+          <BaseTema />
           <template v-if="sesion.miembro">
-            <UButton to="/app" size="lg">Ir a mi panel</UButton>
+            <UButton :to="destino.to" size="lg">{{ destino.texto }}</UButton>
           </template>
           <template v-else>
             <UButton to="/entrar" variant="outline" size="lg">Iniciar sesión</UButton>

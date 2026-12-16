@@ -23,27 +23,27 @@ const registrar = async () => {
 </script>
 
 <template>
-  <main class="flex-1 grid md:grid-cols-2">
-    <section class="hidden md:flex flex-col justify-center gap-4 bg-(--kx-marino) text-white p-12">
-      <BaseLogoKommandex :tamano="64" />
-      <h1 class="text-3xl font-bold text-balance">Monta tu local en minutos</h1>
-      <p class="text-white/75 max-w-sm">Carta, mesas, equipo y pantalla de Preparación. Empieza gratis.</p>
-    </section>
-    <section class="flex flex-col items-center justify-center gap-5 p-6 py-10">
-      <h1 class="text-2xl font-bold text-navy-900 dark:text-white">Crear un negocio</h1>
-      <p v-if="ruta.query.aviso === 'suscribir'" class="w-full max-w-sm rounded-lg bg-navy-50 text-navy-900 border border-navy-200 p-3 text-center" role="status">
+  <main class="flex-1 flex flex-col items-center gap-6 px-4 py-10 md:py-14">
+    <div class="flex flex-col items-center gap-3 text-center text-navy-900 dark:text-white">
+      <BaseLogoKommandex :tamano="72" />
+      <h1 class="text-3xl font-bold">Crea tu cuenta</h1>
+      <p class="text-muted">Monta tu local en minutos: carta, mesas, equipo y pantalla de Preparación.</p>
+    </div>
+
+    <div class="w-full max-w-md rounded-2xl border border-default p-6 shadow-sm flex flex-col gap-5">
+      <p v-if="ruta.query.aviso === 'suscribir'" class="rounded-lg bg-navy-50 text-navy-900 border border-navy-200 p-3 text-center" role="status">
         Para suscribirte debes iniciar sesión o registrarte.
       </p>
-      <p v-if="enviado" class="max-w-sm text-center">
+      <p v-if="enviado" class="text-center" role="status">
         Te hemos enviado un correo. Confirma tu dirección y volverás aquí para crear tu local.
       </p>
-      <form v-else class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="registrar">
+      <form v-else class="flex flex-col gap-4" @submit.prevent="registrar">
         <UInput v-model="form.email" size="xl" type="email" placeholder="Correo" autocomplete="email" />
         <UInput v-model="form.password" size="xl" type="password" placeholder="Contraseña (mínimo 8)" autocomplete="new-password" />
         <UButton type="submit" size="xl" block :loading="cargando">Crear cuenta</UButton>
         <NuxtLink :to="{ path: '/entrar', query: ruta.query }" class="text-center underline">Ya tengo cuenta</NuxtLink>
       </form>
       <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
-    </section>
+    </div>
   </main>
 </template>

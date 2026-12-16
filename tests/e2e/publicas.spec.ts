@@ -15,6 +15,34 @@ test('la portada es una página comercial con planes y capturas', async ({ page 
   await sinDesborde(page)
 })
 
+test('el tema es claro por defecto y se cambia a mano desde la portada', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  const interruptor = page.getByRole('switch', { name: /tema/i })
+  await expect(interruptor).toBeVisible()
+  await interruptor.click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+})
+
+test('recuperar contraseña pide el correo y no revela si existe', async ({ page }) => {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+  await page.route('http://127.0.0.1:9/**', route => route.request().method() === 'OPTIONS'
+    ? route.fulfill({ status: 204, headers: cors })
+    : route.fulfill({ status: 400, headers: cors, contentType: 'application/json', body: '{"msg":"x"}' }))
+  await page.goto('/recuperar')
+  await page.waitForLoadState('networkidle')
+  await page.getByPlaceholder('Correo').fill('nadie@ejemplo.es')
+  await page.getByRole('button', { name: 'Enviar enlace' }).click()
+  await expect(page.getByText('Si ese correo tiene una cuenta')).toBeVisible()
+})
+
+test('un enlace de recuperación sin sesión se rechaza con claridad', async ({ page }) => {
+  await page.goto('/restablecer')
+  await expect(page.getByText('no es válido o ha caducado')).toBeVisible()
+})
+
 test('/planes lleva a la sección de planes de la portada', async ({ page }) => {
   await page.goto('/planes')
   await expect(page).toHaveURL(/\/#planes$/)

@@ -5,7 +5,8 @@ defineProps<{ titulo?: string, atras?: { a: string, texto: string } }>()
 const sesion = useSesionStore()
 const { puede } = usePermisos()
 const { nombreRol, cargar: cargarNombres } = useNombresRol()
-const modoColor = useColorMode()
+const { oscuro, alternar: alternarTema } = useTema()
+const vibracion = useVibracion()
 const route = useRoute()
 onMounted(cargarNombres)
 
@@ -23,10 +24,17 @@ const items = computed(() => {
     : []
   const ajustes = [
     {
-      label: modoColor.value === 'dark' ? 'Tema claro' : 'Tema oscuro',
-      icon: modoColor.value === 'dark' ? 'i-lucide-sun' : 'i-lucide-moon',
-      onSelect: (e: Event) => { e.preventDefault(); modoColor.preference = modoColor.value === 'dark' ? 'light' : 'dark' }
+      label: oscuro.value ? 'Tema claro' : 'Tema oscuro',
+      icon: oscuro.value ? 'i-lucide-sun' : 'i-lucide-moon',
+      onSelect: (e: Event) => { e.preventDefault(); alternarTema() }
     },
+    ...(vibracion.soportada()
+      ? [{
+          label: vibracion.activa.value ? 'Vibración: activada' : 'Vibración: apagada',
+          icon: vibracion.activa.value ? 'i-lucide-vibrate' : 'i-lucide-vibrate-off',
+          onSelect: (e: Event) => { e.preventDefault(); vibracion.alternar() }
+        }]
+      : []),
     {
       label: sesion.negocio?.es_demo ? 'Salir de la demo' : 'Cerrar sesión',
       icon: 'i-lucide-log-out',

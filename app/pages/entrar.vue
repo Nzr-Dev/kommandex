@@ -58,26 +58,25 @@ const entrarAdmin = async () => {
 </script>
 
 <template>
-  <main class="flex-1 grid md:grid-cols-2">
-    <section class="hidden md:flex flex-col justify-center gap-4 bg-(--kx-marino) text-white p-12">
-      <BaseLogoKommandex :tamano="64" />
-      <h1 class="text-3xl font-bold text-balance">Bienvenido de nuevo</h1>
-      <p class="text-white/75 max-w-sm">Entra para tomar comandas, atender la preparación o gestionar tu local.</p>
-    </section>
+  <main class="flex-1 flex flex-col items-center gap-6 px-4 py-10 md:py-14">
+    <div class="flex flex-col items-center gap-3 text-center text-navy-900 dark:text-white">
+      <BaseLogoKommandex :tamano="72" />
+      <h1 class="text-3xl font-bold">Bienvenido de nuevo</h1>
+      <p class="text-muted">Entra para tomar comandas, atender la preparación o gestionar tu local.</p>
+    </div>
 
-    <section class="flex flex-col items-center justify-center gap-5 p-6 py-10">
-      <h1 class="text-2xl font-bold text-navy-900 dark:text-white md:hidden">Iniciar sesión</h1>
-      <p v-if="aviso" class="w-full max-w-sm rounded-lg bg-navy-50 text-navy-900 border border-navy-200 p-3 text-center" role="status">
+    <div class="w-full max-w-md rounded-2xl border border-default p-6 shadow-sm flex flex-col gap-5">
+      <p v-if="aviso" class="rounded-lg bg-navy-50 text-navy-900 border border-navy-200 p-3 text-center" role="status">
         Para suscribirte debes iniciar sesión o registrarte.
         <NuxtLink :to="{ path: '/registro', query: ruta.query }" class="underline font-semibold">Crear cuenta</NuxtLink>
       </p>
 
-      <div class="grid grid-cols-2 gap-2 w-full max-w-sm">
+      <div class="grid grid-cols-2 gap-2">
         <UButton size="xl" :variant="modo === 'empleado' ? 'solid' : 'outline'" block @click="modo = 'empleado'">Empleado</UButton>
         <UButton size="xl" :variant="modo === 'admin' ? 'solid' : 'outline'" block @click="modo = 'admin'">Administrador</UButton>
       </div>
 
-      <form v-if="modo === 'empleado'" class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarEmpleado">
+      <form v-if="modo === 'empleado'" class="flex flex-col gap-4" @submit.prevent="entrarEmpleado">
         <p v-if="recordado && !cambiandoLocal" class="flex items-center justify-between rounded-lg border border-default px-3 py-2">
           <span>Local: <strong>{{ emp.codigoLocal }}</strong></span>
           <button type="button" class="underline text-sm" @click="cambiandoLocal = true">Cambiar</button>
@@ -86,18 +85,19 @@ const entrarAdmin = async () => {
         <UInput v-model="emp.usuario" size="xl" placeholder="Usuario" autocapitalize="none" autocomplete="username" />
         <UInput v-model="emp.pin" size="xl" placeholder="PIN (6 números)" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
         <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
-        <p class="text-sm text-muted text-center">El código de local te lo da tu encargado. Solo se pide la primera vez.</p>
+        <p class="text-sm text-muted text-center">El código de local te lo da tu encargado. Solo se pide la primera vez. Si olvidas tu PIN, pídele que te lo cambie.</p>
       </form>
 
-      <form v-else class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="entrarAdmin">
+      <form v-else class="flex flex-col gap-4" @submit.prevent="entrarAdmin">
         <UInput v-model="adm.email" size="xl" type="email" placeholder="Correo" autocomplete="email" />
         <UInput v-model="adm.password" size="xl" type="password" placeholder="Contraseña" autocomplete="current-password" />
         <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
+        <NuxtLink to="/recuperar" class="text-center underline text-sm">¿Has olvidado la contraseña?</NuxtLink>
         <NuxtLink :to="{ path: '/registro', query: ruta.query }" class="text-center underline">Crear un negocio</NuxtLink>
       </form>
 
       <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
-      <UButton to="/demo" variant="link" color="neutral">¿Solo quieres mirar? Probar la demo</UButton>
-    </section>
+    </div>
+    <UButton to="/demo" variant="link" color="neutral">¿Solo quieres mirar? Probar la demo</UButton>
   </main>
 </template>

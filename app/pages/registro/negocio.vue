@@ -23,13 +23,17 @@ const crear = async () => {
 </script>
 
 <template>
-  <main class="flex-1 flex flex-col items-center justify-center gap-6 p-4">
-    <h1 class="text-2xl font-semibold">Tu local</h1>
-    <form class="flex flex-col gap-4 w-full max-w-sm" @submit.prevent="crear">
+  <main class="flex-1 flex flex-col items-center gap-6 px-4 py-10 md:py-14">
+    <div class="flex flex-col items-center gap-3 text-center text-navy-900 dark:text-white">
+      <BaseLogoKommandex :tamano="72" />
+      <h1 class="text-3xl font-bold">Tu local</h1>
+      <p class="text-muted">Último paso: dinos cómo se llama tu negocio.</p>
+    </div>
+    <form class="w-full max-w-md rounded-2xl border border-default p-6 shadow-sm flex flex-col gap-4" @submit.prevent="crear">
       <UInput v-model="form.nombre" size="xl" placeholder="Nombre del negocio" />
       <UInput v-model="form.apodo" size="xl" placeholder="Tu nombre" />
       <UButton type="submit" size="xl" block :loading="cargando">Crear</UButton>
+      <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
     </form>
-    <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
   </main>
 </template>

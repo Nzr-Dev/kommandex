@@ -99,8 +99,11 @@ const mover = (e: PointerEvent) => {
   const r = lienzo.value.getBoundingClientRect()
   const c = colocadas.value.find(x => x.mesa_id === arrastre!.id)
   if (!c) return
-  c.x = Math.min(100, Math.max(0, Math.round((e.clientX - r.left) / r.width * 100)))
-  c.y = Math.min(100, Math.max(0, Math.round((e.clientY - r.top) / r.height * 100)))
+  // El centro se limita para que la mesa entera quede dentro del plano
+  const mx = c.ancho / 2 + 2
+  const my = altoDe(c) / 2 + 3
+  c.x = Math.min(100 - mx, Math.max(mx, Math.round((e.clientX - r.left) / r.width * 100)))
+  c.y = Math.min(100 - my, Math.max(my, Math.round((e.clientY - r.top) / r.height * 100)))
 }
 const soltar = async () => {
   const c = arrastre && colocadas.value.find(x => x.mesa_id === arrastre!.id)

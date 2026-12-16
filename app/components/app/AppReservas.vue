@@ -83,23 +83,38 @@ const pendientes = computed(() => reservas.value.filter(r => r.estado === 'pendi
 
 <template>
   <div class="space-y-4">
-    <header class="flex items-center justify-between gap-3">
+    <header class="flex flex-wrap items-center justify-between gap-3">
       <h1 class="text-xl font-bold">Reservas</h1>
-      <input v-model="dia" type="date" class="rounded-md border border-default bg-default p-2" aria-label="Día">
+      <label class="flex items-center gap-2 font-medium">
+        Seleccionar fecha:
+        <input v-model="dia" type="date" class="rounded-md border border-default bg-default p-2 font-normal">
+      </label>
     </header>
 
     <p v-if="error" class="text-error" role="alert">{{ error }}</p>
 
-    <form class="grid grid-cols-2 gap-2 rounded-lg border border-default p-3" @submit.prevent="crear">
-      <input v-model="nueva.nombre" placeholder="Nombre" required class="col-span-2 rounded-md border border-default bg-default p-2">
-      <input v-model="nueva.personas" type="number" min="1" inputmode="numeric" aria-label="Personas" class="rounded-md border border-default bg-default p-2">
-      <input v-model="nueva.hora" type="time" required aria-label="Hora" class="rounded-md border border-default bg-default p-2">
-      <select v-model="nueva.mesa_id" aria-label="Mesa" class="rounded-md border border-default bg-default p-2">
-        <option value="">Sin mesa</option>
-        <option v-for="m in mesas" :key="m.id" :value="m.id">Mesa {{ m.numero }}</option>
-      </select>
-      <input v-model="nueva.telefono" type="tel" placeholder="Teléfono" class="rounded-md border border-default bg-default p-2">
-      <input v-model="nueva.notas" placeholder="Notas (alergias, celebración…)" class="col-span-2 rounded-md border border-default bg-default p-2">
+    <form class="grid grid-cols-2 gap-3 rounded-lg border border-default p-3" @submit.prevent="crear">
+      <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Nombre
+        <input v-model="nueva.nombre" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Personas
+        <input v-model="nueva.personas" type="number" min="1" inputmode="numeric" placeholder="Nº de personas" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Hora
+        <input v-model="nueva.hora" type="time" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Mesa
+        <select v-model="nueva.mesa_id" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+          <option value="">Sin mesa</option>
+          <option v-for="m in mesas" :key="m.id" :value="m.id">Mesa {{ m.numero }}</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Teléfono
+        <input v-model="nueva.telefono" type="tel" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Notas
+        <input v-model="nueva.notas" placeholder="Alergias, celebración…" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
       <UButton type="submit" size="xl" block class="col-span-2">Añadir reserva</UButton>
       <p v-if="aviso" class="col-span-2 text-sm text-warning" role="status">{{ aviso }}</p>
     </form>
