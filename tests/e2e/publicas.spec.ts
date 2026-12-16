@@ -140,3 +140,14 @@ test('el manifest permite instalar la aplicación', async ({ request }) => {
   expect(tamanos).toContain('512x512')
   expect(m.icons.some((i: { purpose: string }) => i.purpose === 'maskable')).toBe(true)
 })
+
+test('la guía de uso cambia de rol y las páginas legales son públicas', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('tab', { name: 'Camarero' })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('tab', { name: 'Preparación' }).click()
+  await expect(page.getByText('Los pedidos aparecen en filas')).toBeVisible()
+  for (const [ruta, titulo] of [['/aviso-legal', 'Aviso legal'], ['/privacidad', 'Privacidad']] as const) {
+    await page.goto(ruta)
+    await expect(page.getByRole('heading', { name: titulo, level: 1 })).toBeVisible()
+  }
+})

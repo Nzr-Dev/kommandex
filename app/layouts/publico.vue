@@ -4,6 +4,7 @@ const menuMovil = [
   [
     { label: 'Funciones', to: '/#funciones', icon: 'i-lucide-sparkles' },
     { label: 'Capturas', to: '/#capturas', icon: 'i-lucide-smartphone' },
+    { label: 'Guía de uso', to: '/#guia', icon: 'i-lucide-book-open' },
     { label: 'Planes', to: '/#planes', icon: 'i-lucide-receipt' },
     { label: 'Probar la demo', to: '/demo', icon: 'i-lucide-zap' }
   ]
@@ -26,9 +27,10 @@ const destino = computed(() => {
           <BaseLogoKommandex :tamano="34" />
           <span class="text-xl font-bold tracking-tight">Kommandex</span>
         </NuxtLink>
-        <nav class="hidden md:flex items-center gap-1 ml-6" aria-label="Secciones">
+        <nav class="hidden lg:flex items-center gap-1 ml-6" aria-label="Secciones">
           <UButton to="/#funciones" variant="ghost" color="neutral">Funciones</UButton>
           <UButton to="/#capturas" variant="ghost" color="neutral">Capturas</UButton>
+          <UButton to="/#guia" variant="ghost" color="neutral">Guía</UButton>
           <UButton to="/#planes" variant="ghost" color="neutral">Planes</UButton>
           <UButton to="/demo" variant="ghost" color="neutral">Demo</UButton>
         </nav>
@@ -38,11 +40,11 @@ const destino = computed(() => {
             <UButton :to="destino.to" size="lg">{{ destino.texto }}</UButton>
           </template>
           <template v-else>
-            <UButton to="/entrar" variant="outline" size="lg">Iniciar sesión</UButton>
+            <UButton to="/entrar" variant="outline" size="lg" class="whitespace-nowrap"><span class="sm:hidden">Entrar</span><span class="hidden sm:inline">Iniciar sesión</span></UButton>
             <UButton to="/registro" size="lg" class="hidden sm:inline-flex">Registrarse</UButton>
           </template>
           <UDropdownMenu :items="menuMovil" :content="{ align: 'end' }">
-            <UButton class="md:hidden" color="neutral" variant="ghost" size="lg" icon="i-lucide-menu" aria-label="Menú" />
+            <UButton class="lg:hidden" color="neutral" variant="ghost" size="lg" icon="i-lucide-menu" aria-label="Menú" />
           </UDropdownMenu>
         </div>
       </div>
@@ -50,24 +52,24 @@ const destino = computed(() => {
 
     <main class="flex-1"><slot /></main>
 
-    <footer class="bg-(--kx-marino) text-white mt-16 print:hidden">
-      <div class="mx-auto max-w-6xl px-4 py-10 grid gap-8 sm:grid-cols-2 md:grid-cols-4">
-        <div class="flex flex-col gap-3 md:col-span-2">
-          <div class="flex items-center gap-2"><BaseLogoKommandex :tamano="32" /><span class="text-lg font-bold">Kommandex</span></div>
-          <p class="text-white/70 max-w-sm">Comandas de hostelería en tiempo real: del móvil del camarero a la pantalla de cocina y barra, sin papel ni gritos.</p>
+    <footer class="bg-(--kx-marino) text-white mt-20 print:hidden">
+      <div class="mx-auto max-w-6xl px-4 py-12 grid gap-8 md:grid-cols-[1.5fr_1fr_1fr]">
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-2"><BaseLogoKommandex :tamano="34" /><span class="text-xl font-bold">Kommandex</span></div>
+          <p class="text-white/70 max-w-sm">Comandas de hostelería en tiempo real, del móvil del camarero a la pantalla de preparación.</p>
+          <UButton to="/demo" color="neutral" variant="solid" class="w-fit bg-white text-navy-900 hover:bg-navy-100" trailing-icon="i-lucide-arrow-right">Probar la demo</UButton>
         </div>
-        <div class="flex flex-col gap-2">
-          <h2 class="font-semibold">Producto</h2>
-          <NuxtLink to="/#funciones" class="text-white/70 hover:text-white">Funciones</NuxtLink>
-          <NuxtLink to="/#capturas" class="text-white/70 hover:text-white">Capturas</NuxtLink>
-          <NuxtLink to="/#planes" class="text-white/70 hover:text-white">Planes</NuxtLink>
-          <NuxtLink to="/demo" class="text-white/70 hover:text-white">Probar la demo</NuxtLink>
-        </div>
-        <div class="flex flex-col gap-2">
+        <nav class="flex flex-col gap-2" aria-label="Cuenta">
           <h2 class="font-semibold">Tu cuenta</h2>
           <NuxtLink to="/entrar" class="text-white/70 hover:text-white">Iniciar sesión</NuxtLink>
           <NuxtLink to="/registro" class="text-white/70 hover:text-white">Crear un negocio</NuxtLink>
-        </div>
+          <NuxtLink to="/recuperar" class="text-white/70 hover:text-white">Recuperar contraseña</NuxtLink>
+        </nav>
+        <nav class="flex flex-col gap-2" aria-label="Información legal">
+          <h2 class="font-semibold">Información</h2>
+          <NuxtLink to="/aviso-legal" class="text-white/70 hover:text-white">Aviso legal</NuxtLink>
+          <NuxtLink to="/privacidad" class="text-white/70 hover:text-white">Privacidad</NuxtLink>
+        </nav>
       </div>
       <div class="border-t border-white/15">
         <p class="mx-auto max-w-6xl px-4 py-4 text-sm text-white/60">© {{ anio }} Kommandex · Proyecto de portfolio: no hay cobros ni facturación reales.</p>

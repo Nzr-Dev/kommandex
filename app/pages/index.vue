@@ -13,30 +13,81 @@ useSeoMeta({
   twitterCard: 'summary_large_image', twitterTitle: titulo, twitterDescription: descripcion, twitterImage: `${origen}/og.png`
 })
 
+const ventajas = [
+  { i: 'i-lucide-zap', t: 'Pedidos al instante', d: 'Cada producto llega a su área de preparación en cuanto el camarero lo envía. Sin ir y venir, sin tickets perdidos.' },
+  { i: 'i-lucide-users', t: 'Un servicio más ordenado', d: 'Cada persona ve lo que le toca: la sala, su área de preparación o la gestión del local.' },
+  { i: 'i-lucide-triangle-alert', t: 'Alergias que no se pasan por alto', d: 'El aviso de alergia sale en rojo en cocina y barra, siempre el primero, para preparar con cuidado.' },
+  { i: 'i-lucide-gauge', t: 'Todo bajo control', d: 'Ventas por hora, inventario con avisos y el cierre de la jornada, siempre al día.' }
+]
+
 const funciones = [
-  { i: 'i-lucide-smartphone', t: 'Comandas desde el móvil', d: 'El camarero pide en la mesa, con modificadores, notas rápidas y pases. Sin papel y sin ir y venir.' },
+  { i: 'i-lucide-smartphone', t: 'Comandas desde el móvil', d: 'El camarero pide en la mesa, con modificadores, notas rápidas y pases.' },
   { i: 'i-lucide-chef-hat', t: 'Preparación por áreas', d: 'Cocina, barra o las que necesites. Cada área ve solo lo suyo, con cronómetro y aviso de retraso.' },
-  { i: 'i-lucide-bell', t: 'Avisos en tiempo real', d: 'Cuando algo está listo, el camarero lo ve al instante en su móvil. Nada se queda enfriándose.' },
+  { i: 'i-lucide-bell', t: 'Avisos en tiempo real', d: 'Cuando algo está listo, el camarero lo ve al instante: puntos de color en el mapa y vibración.' },
   { i: 'i-lucide-layout-grid', t: 'Mapa de mesas', d: 'Dibuja tu salón, junta mesas con un toque y cambia de distribución según la temporada.' },
   { i: 'i-lucide-calendar-clock', t: 'Reservas', d: 'Anota las reservas del día y avisa si dos se pisan en la misma mesa.' },
-  { i: 'i-lucide-package', t: 'Inventario', d: 'Cada comanda descuenta existencias solas y te avisa cuando algo baja del mínimo.' },
-  { i: 'i-lucide-chart-column', t: 'Jornada e historial', d: 'Ventas por hora, producto y camarero. Exporta el cierre a CSV o PDF cuando quieras.' },
-  { i: 'i-lucide-qr-code', t: 'Carta con QR', d: 'Una carta pública siempre al día, lista para imprimir el QR y pegarlo en cada mesa.' },
+  { i: 'i-lucide-package', t: 'Inventario', d: 'Cada comanda descuenta existencias y te avisa cuando algo baja del mínimo.' },
+  { i: 'i-lucide-chart-column', t: 'Jornada e historial', d: 'Ventas por hora, producto y camarero. Exporta el cierre a CSV o PDF.' },
+  { i: 'i-lucide-qr-code', t: 'Carta pública con QR', d: 'Una carta siempre al día, lista para imprimir el QR y pegarlo en cada mesa.' },
   { i: 'i-lucide-wifi-off', t: 'Aguanta sin conexión', d: 'Si se cae el wifi, la comanda se guarda y se envía sola al volver, sin duplicarse.' }
 ]
 
-const pasos = [
-  { n: '1', t: 'Crea tu local', d: 'Regístrate, añade tu carta, tus mesas y las áreas de preparación.' },
-  { n: '2', t: 'Invita a tu equipo', d: 'Cada empleado entra con su usuario y un PIN de 6 números. Sin correos ni contraseñas.' },
-  { n: '3', t: 'Empieza a servir', d: 'Los pedidos viajan del móvil al área correcta en menos de un segundo.' }
-]
-
 const capturas = [
-  { src: '/capturas/sala-mapa.webp', t: 'El mapa de mesas', d: 'Mesas libres, ocupadas y con algo listo para servir.', movil: true },
-  { src: '/capturas/sala-comanda.webp', t: 'Tomar la comanda', d: 'Carta por categorías, notas rápidas y envío con un toque.', movil: true },
-  { src: '/capturas/preparacion.webp', t: 'Pantalla de Preparación', d: 'Cada área ve solo sus pedidos, con cronómetro y aviso de retraso.', movil: false },
+  { src: '/capturas/sala-mapa.webp', t: 'El mapa de mesas', d: 'Mesas libres y ocupadas, con puntos de color: en preparación, listo y retrasado.', movil: true },
+  { src: '/capturas/sala-comanda.webp', t: 'Tomar la comanda', d: 'Carta por categorías, alergias, notas rápidas y envío con un toque.', movil: true },
+  { src: '/capturas/preparacion.webp', t: 'Pantalla de Preparación', d: 'Un pedido por fila, urgentes arriba y las alergias bien visibles.', movil: false },
   { src: '/capturas/admin-jornada.webp', t: 'Jornada y ventas', d: 'Totales en vivo, ventas por hora y por producto.', movil: false }
 ]
+
+// Guía de uso por rol
+const guia = [
+  {
+    id: 'camarero', nombre: 'Camarero', icono: 'i-lucide-smartphone',
+    intro: 'Todo se hace con el móvil o la tablet, con botones grandes pensados para ir con prisa.',
+    pasos: [
+      'Toca una mesa del mapa (o de la lista). Si quieres, junta varias con «Juntar mesas».',
+      'Elige los productos de la carta: cada toque queda resaltado y con su contador.',
+      'En «Pedido» ajusta cantidades, pone el pase, añade notas rápidas y marca «Alergia» cuando haga falta.',
+      'Pulsa «Enviar»: cada producto llega solo a su área. Puedes marcarlo como urgente.',
+      'Mira el mapa: amarillo en preparación, verde listo para servir, rojo si tarda demasiado.',
+      'Cuando lo sirvas, toca «Marcar servido». Al final, cierra la cuenta.'
+    ]
+  },
+  {
+    id: 'preparacion', nombre: 'Preparación', icono: 'i-lucide-chef-hat',
+    intro: 'Una pantalla grande, con el reloj siempre a la vista y solo los pedidos de tu área.',
+    pasos: [
+      'Los pedidos aparecen en filas, del más antiguo al más reciente. Los urgentes van siempre arriba.',
+      'Cada fila muestra el camarero, la mesa, lo pedido y los comentarios. Las alergias salen en rojo y primero.',
+      'Marca cada producto con ✓ según lo vayas terminando, o «Todo listo» para el pedido entero.',
+      'Lo terminado baja a «Hechos», en gris. Si hay que repetirlo, «Restaurar» lo devuelve como urgente.',
+      'Activa el sonido para oír cuando entre un pedido nuevo.'
+    ]
+  },
+  {
+    id: 'encargado', nombre: 'Encargado', icono: 'i-lucide-clipboard-list',
+    intro: 'Supervisa el servicio sin tocar la configuración del local.',
+    pasos: [
+      'Ve y atiende todas las mesas, igual que un camarero.',
+      'Gestiona las reservas del día y el inventario.',
+      'Anula líneas, reabre cuentas y cierra la jornada.',
+      'Consulta las ventas y el historial de lo ocurrido en el servicio.'
+    ]
+  },
+  {
+    id: 'administrador', nombre: 'Administrador', icono: 'i-lucide-settings',
+    intro: 'Deja el local a tu manera: tú decides cómo se organiza el equipo.',
+    pasos: [
+      'Crea la carta: categorías, productos, modificadores, alérgenos y notas rápidas por producto.',
+      'Dibuja el salón con tantas distribuciones como necesites y cambia entre ellas.',
+      'Crea las áreas de preparación y asigna a cada empleado las suyas y las mesas que atiende.',
+      'Elige el modo de mesas (abierto, compartido o asignado) y cámbiale el nombre a los roles.',
+      'Invita al equipo con usuario y PIN, y consulta ventas, historial e inventario.'
+    ]
+  }
+]
+const rolGuia = ref('camarero')
+const guiaActual = computed(() => guia.find(g => g.id === rolGuia.value) ?? guia[0]!)
 
 const planes = [
   {
@@ -57,10 +108,12 @@ const planes = [
 ]
 
 const faq = [
-  { p: '¿Necesito comprar tablets o terminales?', r: 'No. Funciona en el móvil o la tablet que ya tengas y se instala como una aplicación desde el navegador.' },
+  { p: '¿Necesito comprar tablets o terminales?', r: 'No. Funciona en cualquier dispositivo con un navegador moderno: el móvil o la tablet que ya tengas, sin hardware especial.' },
+  { p: '¿Tengo que instalar una aplicación?', r: 'No. Kommandex funciona en el navegador. Si quieres, puedes añadir un acceso directo a la pantalla de inicio para abrirla como una app, pero es opcional.' },
   { p: '¿Cobra los pedidos o emite facturas?', r: 'No. Kommandex gestiona comandas y cuentas, pero no cobra ni factura: eso sigue siendo cosa de tu caja.' },
   { p: '¿Qué pasa si se cae internet?', r: 'Las comandas se guardan en el dispositivo y se envían solas al volver la conexión, sin duplicarse.' },
-  { p: '¿Cada empleado ve todo?', r: 'No. Cada rol ve lo suyo: el camarero la sala, la cocina sus pedidos y el administrador la gestión.' }
+  { p: '¿Cada empleado ve todo?', r: 'No. Cada rol tiene permisos fijos: el camarero ve la sala, Preparación solo los pedidos de sus áreas y el administrador la gestión. El administrador elige las áreas de cada persona, las mesas asignadas, el modo de mesas y los nombres de los roles.' },
+  { p: '¿Hay modo oscuro?', r: 'Sí. Hay modo claro (el de por defecto) y modo oscuro, y se cambia con un interruptor desde cualquier pantalla.' }
 ]
 
 // Suscribirse: con sesión va a la confirmación; sin ella, a iniciar sesión y vuelve después
@@ -83,14 +136,14 @@ const suscribirse = (id: string) =>
             De la mesa a la cocina, <span class="text-navy-600 dark:text-navy-300">sin papel ni gritos</span>
           </h1>
           <p class="text-lg text-muted max-w-prose">
-            Tu equipo toma las comandas desde el móvil y cada producto llega al instante a su área de preparación.
-            Simple para el camarero, claro para la cocina y con todo bajo control para ti.
+            Tu equipo toma las comandas desde el móvil o la tablet y cada producto llega al instante a su área de preparación.
+            Una herramienta profesional para hostelería: simple para el camarero, clara para la cocina y con todo bajo control para ti.
           </p>
           <div class="flex flex-wrap gap-3">
             <UButton to="/registro" size="xl" trailing-icon="i-lucide-arrow-right">Crear mi negocio</UButton>
             <UButton to="/demo" size="xl" variant="outline">Probar la demo</UButton>
           </div>
-          <p class="text-sm text-muted">Sin tarjeta · Sin instalar nada · Funciona en cualquier móvil o tablet</p>
+          <p class="text-sm text-muted">Prueba la demo sin registrarte · Sin hardware especial · Funciona en cualquier dispositivo con navegador moderno</p>
         </div>
         <div class="relative mx-auto w-full max-w-xl">
           <div class="rounded-2xl border-[6px] border-navy-900 shadow-2xl overflow-hidden bg-white">
@@ -103,11 +156,20 @@ const suscribirse = (id: string) =>
       </div>
     </section>
 
-    <!-- Cifras rápidas -->
-    <section class="mx-auto max-w-6xl px-4 mt-14 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-      <div v-for="d in [['< 1 s', 'del móvil a cocina'], ['0', 'papeles ni tickets'], ['4', 'roles con permisos'], ['100 %', 'en el navegador']]" :key="d[0]" class="rounded-xl border border-default p-4">
-        <p class="text-3xl font-bold text-navy-900 dark:text-white">{{ d[0] }}</p>
-        <p class="text-sm text-muted">{{ d[1] }}</p>
+    <!-- Ventajas -->
+    <section id="ventajas" class="mx-auto max-w-6xl px-4 mt-16 scroll-mt-20">
+      <div class="text-center max-w-2xl mx-auto mb-10">
+        <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Por qué Kommandex</h2>
+        <p class="text-muted mt-3">Menos errores, menos carreras y un servicio más fluido.</p>
+      </div>
+      <div class="grid gap-5 md:grid-cols-2">
+        <article v-for="v in ventajas" :key="v.t" class="rounded-3xl border border-default bg-navy-50/60 dark:bg-navy-900/60 p-7 flex gap-5 items-start">
+          <span class="size-14 shrink-0 rounded-2xl bg-navy-900 text-white dark:bg-navy-300 dark:text-navy-950 grid place-items-center"><UIcon :name="v.i" class="size-8" /></span>
+          <div>
+            <h3 class="font-semibold text-xl text-navy-900 dark:text-white">{{ v.t }}</h3>
+            <p class="text-muted mt-2">{{ v.d }}</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -126,18 +188,6 @@ const suscribirse = (id: string) =>
       </div>
     </section>
 
-    <!-- Cómo funciona -->
-    <section class="mx-auto max-w-6xl px-4 pt-20">
-      <h2 class="text-3xl font-bold text-center text-navy-900 dark:text-white mb-10">Empezar es cuestión de minutos</h2>
-      <ol class="grid gap-4 md:grid-cols-3">
-        <li v-for="p in pasos" :key="p.n" class="rounded-2xl bg-navy-50 dark:bg-navy-900 p-6 flex flex-col gap-2">
-          <span class="size-10 rounded-full bg-navy-900 text-white grid place-items-center font-bold dark:bg-navy-300 dark:text-navy-950">{{ p.n }}</span>
-          <h3 class="font-semibold text-lg text-navy-900 dark:text-white">{{ p.t }}</h3>
-          <p class="text-muted">{{ p.d }}</p>
-        </li>
-      </ol>
-    </section>
-
     <!-- Capturas -->
     <section id="capturas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
       <div class="text-center max-w-2xl mx-auto mb-10">
@@ -146,7 +196,7 @@ const suscribirse = (id: string) =>
       </div>
       <div class="grid gap-8 md:grid-cols-2">
         <figure v-for="c in capturas" :key="c.src" class="flex flex-col gap-3 items-center rounded-2xl bg-navy-50 dark:bg-navy-900 p-6">
-          <div class="overflow-hidden bg-white shadow-xl border-navy-900" :class="c.movil ? 'w-48 rounded-[1.8rem] border-[6px]' : 'w-full rounded-xl border-4'">
+          <div class="overflow-hidden bg-white shadow-xl border-navy-900/70" :class="c.movil ? 'w-48 rounded-lg border-2' : 'w-full rounded-lg border-2'">
             <img :src="c.src" :alt="c.t" :width="c.movil ? 390 : 1024" :height="c.movil ? 844 : 768" loading="lazy" class="w-full h-auto block">
           </div>
           <figcaption class="text-center">
@@ -155,6 +205,33 @@ const suscribirse = (id: string) =>
           </figcaption>
         </figure>
       </div>
+    </section>
+
+    <!-- Guía de uso -->
+    <section id="guia" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
+      <div class="text-center max-w-2xl mx-auto mb-8">
+        <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Guía de uso</h2>
+        <p class="text-muted mt-3">Qué hace cada persona del equipo, paso a paso.</p>
+      </div>
+      <div role="tablist" aria-label="Guía por rol" class="flex flex-wrap justify-center gap-2 mb-6">
+        <button
+          v-for="g in guia" :id="`tab-${g.id}`" :key="g.id" type="button" role="tab"
+          :aria-selected="rolGuia === g.id" :aria-controls="`panel-${g.id}`"
+          class="inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 font-semibold transition-colors"
+          :class="rolGuia === g.id ? 'bg-navy-900 text-white border-navy-900 dark:bg-navy-300 dark:text-navy-950 dark:border-navy-300' : 'border-default hover:bg-navy-50 dark:hover:bg-navy-900'"
+          @click="rolGuia = g.id"
+        ><UIcon :name="g.icono" class="size-5" />{{ g.nombre }}</button>
+      </div>
+      <div :id="`panel-${guiaActual.id}`" role="tabpanel" :aria-labelledby="`tab-${guiaActual.id}`" class="rounded-3xl bg-navy-50 dark:bg-navy-900 p-6 md:p-10 max-w-3xl mx-auto">
+        <p class="text-lg font-medium text-navy-900 dark:text-white">{{ guiaActual.intro }}</p>
+        <ol class="mt-5 flex flex-col gap-3">
+          <li v-for="(p, n) in guiaActual.pasos" :key="p" class="flex gap-3 items-start">
+            <span class="size-8 shrink-0 rounded-full bg-navy-900 text-white dark:bg-navy-300 dark:text-navy-950 grid place-items-center text-sm font-bold">{{ n + 1 }}</span>
+            <span class="pt-0.5">{{ p }}</span>
+          </li>
+        </ol>
+      </div>
+      <p class="text-center text-muted mt-5">Y todo se adapta a tu local: <strong>áreas de preparación propias, distribuciones del salón, notas rápidas, modo de mesas y nombres de los roles</strong>.</p>
     </section>
 
     <!-- Planes -->
