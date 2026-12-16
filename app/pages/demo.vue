@@ -9,6 +9,7 @@ const sesion = useSesionStore()
 type Perfil = 'administrador' | 'encargado' | 'camarero' | 'cocina' | 'barra'
 const cargando = ref<Perfil | null>(null)
 const error = ref('')
+const codigo = ref('')
 
 const PERFILES: { perfil: Perfil, rol: Rol, titulo: string, texto: string, icono: string }[] = [
   { perfil: 'camarero', rol: 'camarero', titulo: 'Camarero', icono: 'i-lucide-smartphone', texto: 'Toma comandas desde el móvil, mira el mapa de mesas y cierra cuentas.' },
@@ -22,13 +23,15 @@ const entrar = async (p: typeof PERFILES[number]) => {
   cargando.value = p.perfil
   error.value = ''
   try {
-    const t = await $fetch<{ access_token: string, refresh_token: string }>('/api/demo/entrar', { method: 'POST', body: { perfil: p.perfil } })
+    const t = await $fetch<{ access_token: string, refresh_token: string }>('/api/demo/entrar', { method: 'POST', body: { perfil: p.perfil, codigo: codigo.value.trim() || undefined } })
     const { error: e } = await $supabase.auth.setSession(t)
     if (e) throw e
     await sesion.cargarMiembro()
     await navigateTo(inicioDeRol(p.rol))
   } catch (e) {
-    error.value = (e as { statusMessage?: string }).statusMessage ?? 'No se pudo abrir la demo'
+    // En HTTP/2 el navegador no recibe el texto de estado: el mensaje viaja también en el cuerpo
+    const err = e as { data?: { statusMessage?: string }, statusMessage?: string }
+    error.value = err.data?.statusMessage || err.statusMessage || 'No se pudo abrir la demo'
   } finally { cargando.value = null }
 }
 </script>
@@ -39,8 +42,13 @@ const entrar = async (p: typeof PERFILES[number]) => {
     <p class="max-w-prose text-muted">
       Un bar ficticio con datos de ejemplo. Elige un perfil y entra sin registrarte.
       Abre Camarero y Preparación en dos ventanas para ver cómo viaja un pedido.
-      Los datos se reinician solos y los demás visitantes comparten la misma demo.
+      Tu demo es solo tuya: nadie más ve lo que hagas, y se borra sola tras unas horas sin usarla.
     </p>
+    <form class="flex w-full max-w-md flex-col gap-2 rounded-2xl border border-default p-4 text-left" @submit.prevent>
+      <label for="codigo-demo" class="font-medium text-navy-900 dark:text-white">¿Ya tienes una demo abierta en otro dispositivo?</label>
+      <UInput id="codigo-demo" v-model="codigo" size="xl" placeholder="Código de la demo (opcional)" autocomplete="off" autocapitalize="characters" maxlength="20" class="uppercase" />
+      <p class="text-sm text-muted">Escribe su código para abrir esa misma demo, por ejemplo la pantalla de Preparación en una tablet y Camarero en el móvil. Lo verás arriba, en el aviso de la demo.</p>
+    </form>
     <p v-if="error" class="text-error" role="alert">{{ error }}</p>
     <ul class="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="p in PERFILES" :key="p.perfil" class="rounded-2xl border border-default p-5 text-left flex flex-col gap-3">
@@ -50,6 +58,5 @@ const entrar = async (p: typeof PERFILES[number]) => {
         <UButton size="xl" block :loading="cargando === p.perfil" :disabled="!!cargando" @click="entrar(p)">Entrar</UButton>
       </li>
     </ul>
-    <UButton to="/c/demo" variant="outline" size="lg">Ver la carta pública</UButton>
   </main>
 </template>

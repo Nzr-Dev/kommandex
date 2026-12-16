@@ -151,3 +151,17 @@ test('la guía de uso cambia de rol y las páginas legales son públicas', async
     await expect(page.getByRole('heading', { name: titulo, level: 1 })).toBeVisible()
   }
 })
+
+test('la demo permite abrir otra ya existente con su código', async ({ page }) => {
+  await page.goto('/demo')
+  await expect(page.getByPlaceholder('Código de la demo (opcional)')).toBeVisible()
+  let cuerpo: { codigo?: string } = {}
+  await page.route('**/api/demo/entrar', (route) => {
+    cuerpo = route.request().postDataJSON()
+    return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ statusMessage: 'No existe ninguna demo con ese código, o ya caducó.' }) })
+  })
+  await page.getByPlaceholder('Código de la demo (opcional)').fill('dk7m2x9q')
+  await page.getByRole('button', { name: 'Entrar' }).first().click()
+  await expect(page.getByRole('alert')).toContainText('No existe ninguna demo')
+  expect(cuerpo.codigo).toBe('dk7m2x9q')
+})

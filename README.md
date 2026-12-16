@@ -36,7 +36,7 @@ Las migraciones están en `supabase/migrations/` y se aplican por orden. Para el
 
 1. Sube el repositorio a GitHub (privado).
 2. En Vercel importa el repositorio y añade las variables de entorno.
-3. Vercel ejecuta la tarea diaria de `vercel.json` (`/api/cron/mantenimiento`): mantiene activo Supabase, repite el cierre automático y reinicia la demo.
+3. Vercel ejecuta la tarea diaria de `vercel.json` (`/api/cron/mantenimiento`): mantiene activo Supabase, repite el cierre automático y borra las demos caducadas.
 
 ## Scripts
 
@@ -71,7 +71,7 @@ Las migraciones están en `supabase/migrations/` y se aplican por orden. Para el
 
 - `/` portada comercial (funciones, capturas, planes, preguntas). `/planes` redirige a `/#planes`.
 - `/entrar`, `/registro`: acceso. `/suscripcion/<plan>`: confirmación simulada (sin cobros).
-- `/demo`: cinco perfiles (camarero, Preparación · Cocina, Preparación · Barra, encargado, administrador).
+- `/demo`: cinco perfiles (camarero, Preparación · Cocina, Preparación · Barra, encargado, administrador). Cada visitante recibe su propia demo aislada, con un código para abrirla en otro dispositivo.
 - `/app`: lleva a cada persona a su pantalla según el rol. `start_url` de la PWA.
 - `/admin/carta-publica`: QR del local y un QR por mesa (`/c/<codigo>?mesa=<n>`).
 
@@ -88,3 +88,22 @@ node scripts/capturas.mjs   # escribe PNG en public/capturas; conviértelos a we
 
 `20261214000013_demo_preparacion.sql` separa Cocina y Barra en la demo y añade pedidos de ejemplo.
 Aplícala con `pnpm supabase db push --remote` ANTES de desplegar el código nuevo.
+
+## Demo aislada por visitante
+
+- Al entrar en `/demo` se crea un negocio ficticio propio (código tipo `DK7M2X9Q`) con sus seis usuarios y datos de ejemplo. Nadie más ve lo que se haga en él.
+- Una cookie (`kx-demo`) hace que el mismo navegador vuelva a su demo. En otro dispositivo se escribe el código en `/demo`; también se ve en el aviso azul de la demo.
+- Caduca a las 4 horas sin usarse (cada entrada renueva el tiempo). Las caducadas se borran al crear otra demo y cada día en la tarea de Vercel.
+- Límites: 4 demos nuevas por hora y por IP (se guarda una huella, no la IP) y 60 demos activas a la vez. Se cambian en `server/utils/demo.ts`.
+- La migración `20261217000016_demo_por_visitante.sql` añade `crear_demo` y `borrar_demo`, que solo puede llamar el servidor.
+- La antigua demo compartida (código `demo`) no tiene caducidad, así que se borra en la primera limpieza.
+
+## Un Supabase para desarrollo y otro para producción
+
+Ahora mismo `localhost` y la web de Vercel usan el mismo proyecto de Supabase, así que comparten datos. Para separarlos:
+
+1. Crea un segundo proyecto gratuito en Supabase (por ejemplo `Kommandex dev`).
+2. En tu `.env` local pon la URL y las claves del proyecto **dev**. En Vercel se quedan las de **producción**.
+3. Enlaza y aplica las migraciones en dev: `pnpm supabase link --project-ref <ref-de-dev>` y `pnpm supabase db push --remote`.
+4. Antes de aplicar migraciones en producción, vuelve a enlazar con el ref de producción. Mira siempre la línea `Target:` que imprime el comando.
+5. Usa un `NUXT_PIN_SECRET` distinto en cada entorno.

@@ -56,7 +56,7 @@ function tabla(url, cabeceras) {
   const dev = d => (unico ? (Array.isArray(d) ? d[0] ?? null : d) : d)
   switch (t) {
     case 'miembro': return dev({ id: ID, negocio_id: 'n1', usuario: 'marta', apodo: 'Marta', rol: ROL })
-    case 'negocio': return dev({ nombre: 'Bar La Plaza', codigo_local: 'demo', es_demo: true, alergia_activa: true, nombres_roles: null })
+    case 'negocio': return dev({ nombre: 'Bar La Plaza', codigo_local: 'dk7m2x9q', es_demo: true, alergia_activa: true, nombres_roles: null })
     case 'mesa': return url.searchParams.get('select')?.startsWith('numero') ? dev({ numero: '3' }) : mesas
     case 'zona': return [{ id: 'z1', nombre: 'Sala' }]
     case 'linea': return url.searchParams.get('select')?.includes('area(nombre,') ? [lineaLista('x1', 'Caña', 'c6', '6'), lineaLista('x2', 'Refresco', 'c6', '6'), lineaLista('x3', 'Tapa', 'c3', '3', 'pendiente', 6)] : lineasCocina.filter(l => (url.searchParams.get('estado') ?? '').includes('lista') ? l.estado === 'lista' : l.estado !== 'lista')
