@@ -15,7 +15,7 @@
 
 :root {
   --ui-primary: var(--color-navy-900);
-  --ui-radius: 0.625rem;
+  --ui-radius: 0.375rem; /* esquinas poco redondeadas en botones y campos */
   --kx-marino: #0b1f3a;
   --kx-tap: 48px; /* tamaño mínimo de toque */
 }

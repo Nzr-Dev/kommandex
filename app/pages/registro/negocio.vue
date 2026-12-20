@@ -3,9 +3,17 @@ import { crearNegocioSchema } from '~~/shared/schemas/acceso'
 definePageMeta({ layout: 'publico' })
 
 const sesion = useSesionStore()
+const { $supabase } = useNuxtApp()
 const form = reactive({ nombre: '', apodo: '' })
 const cargando = ref(false)
 const error = ref('')
+
+// El nombre con el que te verá el equipo parte del que escribiste al registrarte
+onMounted(async () => {
+  const { data } = await $supabase.auth.getUser()
+  const n = data.user?.user_metadata?.nombre
+  if (typeof n === 'string' && !form.apodo) form.apodo = n.split(' ')[0] ?? n
+})
 
 const crear = async () => {
   error.value = ''
@@ -31,7 +39,7 @@ const crear = async () => {
     </div>
     <form class="w-full max-w-md rounded-2xl border border-default p-6 shadow-sm flex flex-col gap-4" @submit.prevent="crear">
       <UInput v-model="form.nombre" size="xl" placeholder="Nombre del negocio" />
-      <UInput v-model="form.apodo" size="xl" placeholder="Tu nombre" />
+      <UInput v-model="form.apodo" size="xl" placeholder="Cómo te llamamos en el servicio (ej. Ana)" />
       <UButton type="submit" size="xl" block :loading="cargando">Crear</UButton>
       <p v-if="error" class="text-error text-center" role="alert">{{ error }}</p>
     </form>

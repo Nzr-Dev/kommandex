@@ -7,10 +7,12 @@ const sinDesborde = async (page: Page) => {
 
 test('la portada es una página comercial con planes y capturas', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('De la mesa a la cocina')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comandas claras')
+  await expect(page.getByText('Herramienta de comandas para hostelería')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Probar la demo' }).first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Planes para cada local' })).toBeAttached()
   await expect(page.getByRole('button', { name: 'Suscribirse' })).toHaveCount(3)
+  await expect(page.getByRole('heading', { name: '¿Por qué Kommandex?' })).toBeAttached()
   await expect(page.getByRole('contentinfo')).toBeVisible()
   await sinDesborde(page)
 })

@@ -2,6 +2,7 @@
 const sesion = useSesionStore()
 const menuMovil = [
   [
+    { label: 'Ventajas', to: '/#ventajas', icon: 'i-lucide-badge-check' },
     { label: 'Funciones', to: '/#funciones', icon: 'i-lucide-sparkles' },
     { label: 'Capturas', to: '/#capturas', icon: 'i-lucide-smartphone' },
     { label: 'Guía de uso', to: '/#guia', icon: 'i-lucide-book-open' },
@@ -28,11 +29,13 @@ const destino = computed(() => {
           <span class="text-xl font-bold tracking-tight">Kommandex</span>
         </NuxtLink>
         <nav class="hidden lg:flex items-center gap-1 ml-6" aria-label="Secciones">
+          <UButton to="/#ventajas" variant="ghost" color="neutral">Ventajas</UButton>
           <UButton to="/#funciones" variant="ghost" color="neutral">Funciones</UButton>
           <UButton to="/#capturas" variant="ghost" color="neutral">Capturas</UButton>
           <UButton to="/#guia" variant="ghost" color="neutral">Guía</UButton>
           <UButton to="/#planes" variant="ghost" color="neutral">Planes</UButton>
-          <UButton to="/demo" variant="ghost" color="neutral">Demo</UButton>
+          <!-- La demo es una acción (abre la app), no un apartado informativo: lleva fondo y icono -->
+          <UButton to="/demo" variant="soft" color="primary" icon="i-lucide-zap" class="ml-2 font-semibold ring-1 ring-inset ring-navy-300">Probar la demo</UButton>
         </nav>
         <div class="ml-auto flex items-center gap-2">
           <BaseTema />
@@ -72,7 +75,7 @@ const destino = computed(() => {
         </nav>
       </div>
       <div class="border-t border-white/15">
-        <p class="mx-auto max-w-6xl px-4 py-4 text-sm text-white/60">© {{ anio }} Kommandex · Proyecto de portfolio: no hay cobros ni facturación reales.</p>
+        <p class="mx-auto max-w-6xl px-4 py-4 text-sm text-white/60 text-center">© {{ anio }} Kommandex · Proyecto de portfolio: no hay cobros ni facturación reales.</p>
       </div>
     </footer>
   </div>

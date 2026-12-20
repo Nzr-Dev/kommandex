@@ -2,6 +2,7 @@ import { crearNegocioSchema } from '~~/shared/schemas/acceso'
 import { clienteAdmin } from '../../utils/supabase'
 
 // Tras confirmar el correo, el administrador crea su negocio.
+const metadato = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null)
 const generarCodigo = () => Math.random().toString(36).slice(2, 8)
 
 export default defineEventHandler(async (event) => {
@@ -21,7 +22,8 @@ export default defineEventHandler(async (event) => {
     if (error?.code === '23505') continue // código repetido: reintentar
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
     const { error: e2 } = await admin.from('miembro').insert({
-      id: data.user.id, negocio_id: negocio.id, usuario: 'admin', apodo: cuerpo.apodo, rol: 'administrador'
+      id: data.user.id, negocio_id: negocio.id, usuario: 'admin', apodo: cuerpo.apodo, rol: 'administrador',
+      nombre: metadato(data.user.user_metadata?.nombre), apellidos: metadato(data.user.user_metadata?.apellidos)
     })
     if (e2) {
       await admin.from('negocio').delete().eq('id', negocio.id)

@@ -180,9 +180,9 @@ const alternarUrgente = (t: Tarjeta) =>
             class="flex items-start gap-3 rounded-lg px-2 py-1"
             :class="f.estado === 'lista' || f.estado === 'servida' ? 'opacity-50' : f.estado === 'retenida' ? 'opacity-60 border border-dashed border-default' : 'bg-elevated'"
           >
-            <span class="text-2xl font-bold min-w-10 text-right">{{ f.cantidad }}×</span>
+            <span class="text-3xl font-extrabold min-w-10 text-right tabular-nums">{{ f.cantidad }}</span>
             <div class="flex-1">
-              <p class="text-xl leading-tight" :class="f.estado === 'lista' || f.estado === 'servida' ? 'line-through' : ''">
+              <p class="text-xl font-bold leading-tight" :class="f.estado === 'lista' || f.estado === 'servida' ? 'line-through' : ''">
                 {{ f.nombre }}<span v-if="f.estado === 'retenida'" class="text-sm font-normal"> · pase {{ f.pase }}, en espera</span>
               </p>
               <div class="flex flex-wrap items-center gap-2 mt-1">
@@ -193,7 +193,7 @@ const alternarUrgente = (t: Tarjeta) =>
                   <UIcon name="i-lucide-triangle-alert" class="size-6 text-amber-500" />
                   Alergia<template v-if="f.alergia_texto">: {{ f.alergia_texto }}</template>
                 </span>
-                <span v-if="f.nota" class="text-lg text-warning font-medium">{{ f.nota }}</span>
+                <span v-if="f.nota" class="text-lg font-medium text-amber-800 dark:text-amber-300">{{ f.nota }}</span>
               </div>
             </div>
             <UButton
@@ -238,8 +238,8 @@ const alternarUrgente = (t: Tarjeta) =>
         <h3 class="text-xl font-semibold">{{ mesaDe(t).texto }}</h3>
         <ul class="flex flex-col gap-1">
           <li v-for="f in t.lineas" :key="f.id" class="flex flex-wrap items-center gap-2">
-            <span class="font-bold">{{ f.cantidad }}×</span>
-            <span>{{ f.nombre }}</span>
+            <span class="font-bold tabular-nums">{{ f.cantidad }}</span>
+            <span class="font-semibold">{{ f.nombre }}</span>
             <span v-if="f.alergia" class="inline-flex items-center gap-1 text-red-700 dark:text-red-300 text-sm font-bold">
               <UIcon name="i-lucide-triangle-alert" class="size-4 text-amber-500" />Alergia<template v-if="f.alergia_texto">: {{ f.alergia_texto }}</template>
             </span>

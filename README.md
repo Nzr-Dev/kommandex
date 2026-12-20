@@ -107,3 +107,7 @@ Ahora mismo `localhost` y la web de Vercel usan el mismo proyecto de Supabase, a
 3. Enlaza y aplica las migraciones en dev: `pnpm supabase link --project-ref <ref-de-dev>` y `pnpm supabase db push --remote`.
 4. Antes de aplicar migraciones en producción, vuelve a enlazar con el ref de producción. Mira siempre la línea `Target:` que imprime el comando.
 5. Usa un `NUXT_PIN_SECRET` distinto en cada entorno.
+
+## Migración 17
+
+`20261221000017_miembro_nombre.sql` añade `nombre` y `apellidos` a `miembro`. El registro del administrador los pide y se guardan al crear el negocio.

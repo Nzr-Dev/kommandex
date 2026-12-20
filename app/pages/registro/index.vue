@@ -3,18 +3,19 @@ definePageMeta({ layout: 'publico' })
 useHead({ title: 'Crear cuenta · Kommandex' })
 const ruta = useRoute()
 const { $supabase } = useNuxtApp()
-const form = reactive({ email: '', password: '' })
+const form = reactive({ nombre: '', apellidos: '', email: '', password: '' })
 const enviado = ref(false)
 const cargando = ref(false)
 const error = ref('')
 
 const registrar = async () => {
   error.value = ''
+  if (form.nombre.trim().length < 2 || form.apellidos.trim().length < 2) { error.value = 'Escribe tu nombre y tus apellidos'; return }
   if (form.password.length < 8) { error.value = 'La contraseña necesita al menos 8 caracteres'; return }
   cargando.value = true
   const { error: e } = await $supabase.auth.signUp({
     email: form.email, password: form.password,
-    options: { emailRedirectTo: `${window.location.origin}/registro/negocio` }
+    options: { emailRedirectTo: `${window.location.origin}/registro/negocio`, data: { nombre: form.nombre.trim(), apellidos: form.apellidos.trim() } }
   })
   cargando.value = false
   if (e) { error.value = e.message; return }
@@ -38,6 +39,10 @@ const registrar = async () => {
         Te hemos enviado un correo. Confirma tu dirección y volverás aquí para crear tu local.
       </p>
       <form v-else class="flex flex-col gap-4" @submit.prevent="registrar">
+        <div class="grid gap-4 sm:grid-cols-2">
+          <UInput v-model="form.nombre" size="xl" placeholder="Nombre" autocomplete="given-name" />
+          <UInput v-model="form.apellidos" size="xl" placeholder="Apellidos" autocomplete="family-name" />
+        </div>
         <UInput v-model="form.email" size="xl" type="email" placeholder="Correo" autocomplete="email" />
         <UInput v-model="form.password" size="xl" type="password" placeholder="Contraseña (mínimo 8)" autocomplete="new-password" />
         <UButton type="submit" size="xl" block :loading="cargando">Crear cuenta</UButton>

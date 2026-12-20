@@ -40,6 +40,16 @@ export const nivelMesa = async (admin: SupabaseClient, miembroId: string, mesaId
 }
 export const sinAcceso = () => createError({ statusCode: 403, statusMessage: 'No tienes acceso a esta mesa' })
 
+const HORAS_DEMO_ACTIVIDAD = 4
+/** Renueva la caducidad de la demo. No toca ningún negocio que no sea una demo. */
+const renovarSiEsDemo = async (admin: SupabaseClient, negocioId: string) => {
+  try {
+    await admin.from('negocio')
+      .update({ demo_expira_en: new Date(Date.now() + HORAS_DEMO_ACTIVIDAD * 3_600_000).toISOString() })
+      .eq('id', negocioId).eq('es_demo', true)
+  } catch { /* renovar es un extra: nunca debe romper la petición */ }
+}
+
 export interface Miembro {
   id: string
   negocio_id: string
@@ -59,5 +69,7 @@ export const requerirMiembro = async (event: H3Event, permiso?: Permiso): Promis
   const { data: miembro } = await admin.from('miembro').select('*').eq('id', usuario.user.id).eq('activo', true).maybeSingle()
   if (!miembro) throw createError({ statusCode: 403, statusMessage: 'Sin acceso a ningún negocio' })
   if (permiso && !puede(miembro.rol, permiso)) throw createError({ statusCode: 403, statusMessage: 'Permiso insuficiente' })
+  // Solo en una demo: cada actividad renueva su caducidad. Un negocio real no caduca nunca.
+  await renovarSiEsDemo(admin, miembro.negocio_id)
   return miembro as Miembro
 }

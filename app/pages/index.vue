@@ -5,7 +5,7 @@ const sesion = useSesionStore()
 const url = useRequestURL()
 const origen = `${url.protocol}//${url.host}`
 const titulo = 'Kommandex · Comandas de hostelería en tiempo real'
-const descripcion = 'Toma comandas desde el móvil y que lleguen al instante a cocina y barra. Mapa de mesas, reservas, inventario y carta con QR. Pruébalo gratis.'
+const descripcion = 'Comandas claras, servicio ágil, trabajo ordenado. Herramienta de comandas para cualquier negocio de hostelería: del móvil o la tablet del camarero a cocina y barra. Pruébalo gratis.'
 useSeoMeta({
   title: titulo, description: descripcion,
   ogTitle: titulo, ogDescription: descripcion, ogType: 'website', ogUrl: origen, ogLocale: 'es_ES', ogSiteName: 'Kommandex',
@@ -17,16 +17,16 @@ const ventajas = [
   { i: 'i-lucide-zap', t: 'Pedidos al instante', d: 'Cada producto llega a su área de preparación en cuanto el camarero lo envía. Sin ir y venir, sin tickets perdidos.' },
   { i: 'i-lucide-users', t: 'Un servicio más ordenado', d: 'Cada persona ve lo que le toca: la sala, su área de preparación o la gestión del local.' },
   { i: 'i-lucide-triangle-alert', t: 'Alergias que no se pasan por alto', d: 'El aviso de alergia sale en rojo en cocina y barra, siempre el primero, para preparar con cuidado.' },
-  { i: 'i-lucide-gauge', t: 'Todo bajo control', d: 'Ventas por hora, inventario con avisos y el cierre de la jornada, siempre al día.' }
+  { i: 'i-lucide-gauge', t: 'Todo bajo control', d: 'Ventas por hora, inventario opcional y el cierre de la jornada, siempre al día.' }
 ]
 
 const funciones = [
-  { i: 'i-lucide-smartphone', t: 'Comandas desde el móvil', d: 'El camarero pide en la mesa, con modificadores, notas rápidas y pases.' },
+  { i: 'i-lucide-smartphone', t: 'Comandas desde el móvil o tablet', d: 'El camarero pide en la mesa, con modificadores, notas rápidas y pases.' },
   { i: 'i-lucide-chef-hat', t: 'Preparación por áreas', d: 'Cocina, barra o las que necesites. Cada área ve solo lo suyo, con cronómetro y aviso de retraso.' },
   { i: 'i-lucide-bell', t: 'Avisos en tiempo real', d: 'Cuando algo está listo, el camarero lo ve al instante: puntos de color en el mapa y vibración.' },
   { i: 'i-lucide-layout-grid', t: 'Mapa de mesas', d: 'Dibuja tu salón, junta mesas con un toque y cambia de distribución según la temporada.' },
   { i: 'i-lucide-calendar-clock', t: 'Reservas', d: 'Anota las reservas del día y avisa si dos se pisan en la misma mesa.' },
-  { i: 'i-lucide-package', t: 'Inventario', d: 'Cada comanda descuenta existencias y te avisa cuando algo baja del mínimo.' },
+  { i: 'i-lucide-package', t: 'Inventario opcional', d: 'Actívalo solo si lo necesitas, para todo o solo para lo que quieras controlar. Si no, ni lo verás.' },
   { i: 'i-lucide-chart-column', t: 'Jornada e historial', d: 'Ventas por hora, producto y camarero. Exporta el cierre a CSV o PDF.' },
   { i: 'i-lucide-qr-code', t: 'Carta pública con QR', d: 'Una carta siempre al día, lista para imprimir el QR y pegarlo en cada mesa.' },
   { i: 'i-lucide-wifi-off', t: 'Aguanta sin conexión', d: 'Si se cae el wifi, la comanda se guarda y se envía sola al volver, sin duplicarse.' }
@@ -78,7 +78,7 @@ const guia = [
     id: 'administrador', nombre: 'Administrador', icono: 'i-lucide-settings',
     intro: 'Deja el local a tu manera: tú decides cómo se organiza el equipo.',
     pasos: [
-      'Crea la carta: categorías, productos, modificadores, alérgenos y notas rápidas por producto.',
+      'Crea la carta: categorías, productos, modificadores y notas rápidas generales, por categoría o por producto.',
       'Dibuja el salón con tantas distribuciones como necesites y cambia entre ellas.',
       'Crea las áreas de preparación y asigna a cada empleado las suyas y las mesas que atiende.',
       'Elige el modo de mesas (abierto, compartido o asignado) y cámbiale el nombre a los roles.',
@@ -92,22 +92,23 @@ const guiaActual = computed(() => guia.find(g => g.id === rolGuia.value) ?? guia
 const planes = [
   {
     id: 'gratis', nombre: 'Básico', precio: '0 €', periodo: 'para siempre', destacado: false,
-    desc: 'Para empezar con un local pequeño.',
+    desc: 'Para empezar con un local pequeño.', incluye: 'Incluye:',
     puntos: ['1 local', 'Hasta 3 empleados', 'Comandas y pantalla de Preparación', 'Carta pública con QR']
   },
   {
     id: 'profesional', nombre: 'Profesional', precio: '19 €', periodo: 'al mes', destacado: true,
-    desc: 'Todo lo que necesita un local con servicio diario.',
+    desc: 'Todo lo que necesita un local con servicio diario.', incluye: 'Todo lo del plan Básico, y además:',
     puntos: ['Empleados ilimitados', 'Mapa de mesas y reservas', 'Inventario con avisos', 'Historial y exportación CSV/PDF']
   },
   {
     id: 'cadena', nombre: 'Cadena', precio: '49 €', periodo: 'al mes', destacado: false,
-    desc: 'Para quien gestiona varios locales.',
+    desc: 'Para quien gestiona varios locales.', incluye: 'Todo lo del plan Profesional, y además:',
     puntos: ['Varios locales', 'Informes comparados', 'Carta compartida entre locales', 'Soporte prioritario']
   }
 ]
 
 const faq = [
+  { p: '¿Sirve para mi tipo de negocio?', r: 'Sí. Kommandex es para cualquier negocio de hostelería: bares, restaurantes, cafeterías, hoteles, catering, chiringuitos, food trucks… Tú defines tu carta, tus mesas o barras y las áreas de preparación que necesites.' },
   { p: '¿Necesito comprar tablets o terminales?', r: 'No. Funciona en cualquier dispositivo con un navegador moderno: el móvil o la tablet que ya tengas, sin hardware especial.' },
   { p: '¿Tengo que instalar una aplicación?', r: 'No. Kommandex funciona en el navegador. Si quieres, puedes añadir un acceso directo a la pantalla de inicio para abrirla como una app, pero es opcional.' },
   { p: '¿Cobra los pedidos o emite facturas?', r: 'No. Kommandex gestiona comandas y cuentas, pero no cobra ni factura: eso sigue siendo cosa de tu caja.' },
@@ -129,15 +130,15 @@ const suscribirse = (id: string) =>
     <section class="relative overflow-hidden bg-linear-to-b from-navy-50 to-white dark:from-navy-950 dark:to-transparent">
       <div class="mx-auto max-w-6xl px-4 py-14 md:py-20 grid gap-10 md:grid-cols-2 items-center">
         <div class="flex flex-col gap-6">
-          <span class="inline-flex w-fit items-center gap-2 rounded-full bg-navy-100 text-navy-800 px-3 py-1 text-sm font-medium">
-            <UIcon name="i-lucide-zap" /> Comandas en tiempo real
-          </span>
+          <p class="inline-flex w-fit items-center gap-2 rounded-md bg-navy-900 text-white dark:bg-navy-300 dark:text-navy-950 px-3 py-1.5 text-sm font-semibold uppercase tracking-wide">
+            <UIcon name="i-lucide-utensils-crossed" class="size-4" /> Herramienta de comandas para hostelería
+          </p>
           <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-navy-900 dark:text-white text-balance">
-            De la mesa a la cocina, <span class="text-navy-600 dark:text-navy-300">sin papel ni gritos</span>
+            Comandas claras, <span class="text-navy-600 dark:text-navy-300">servicio ágil, trabajo ordenado.</span>
           </h1>
           <p class="text-lg text-muted max-w-prose">
             Tu equipo toma las comandas desde el móvil o la tablet y cada producto llega al instante a su área de preparación.
-            Una herramienta profesional para hostelería: simple para el camarero, clara para la cocina y con todo bajo control para ti.
+            Sirve para cualquier negocio de hostelería (bares, restaurantes, cafeterías, hoteles, catering…) y se adapta a tu forma de trabajar.
           </p>
           <div class="flex flex-wrap gap-3">
             <UButton to="/registro" size="xl" trailing-icon="i-lucide-arrow-right">Crear mi negocio</UButton>
@@ -146,10 +147,10 @@ const suscribirse = (id: string) =>
           <p class="text-sm text-muted">Prueba la demo sin registrarte · Sin hardware especial · Funciona en cualquier dispositivo con navegador moderno</p>
         </div>
         <div class="relative mx-auto w-full max-w-xl">
-          <div class="rounded-2xl border-[6px] border-navy-900 shadow-2xl overflow-hidden bg-white">
+          <div class="rounded-md border-[5px] border-navy-900 shadow-2xl overflow-hidden bg-white">
             <img src="/capturas/preparacion.webp" alt="Pantalla de Preparación con los pedidos de cocina" width="1024" height="844" class="w-full h-auto block">
           </div>
-          <div class="absolute -bottom-6 -left-2 sm:-left-8 w-[34%] rounded-[1.6rem] border-[5px] border-navy-900 shadow-2xl overflow-hidden bg-white">
+          <div class="absolute -bottom-6 -left-2 sm:-left-8 w-[34%] rounded-md border-4 border-navy-900 shadow-2xl overflow-hidden bg-white">
             <img src="/capturas/sala-mapa.webp" alt="Mapa de mesas en el móvil del camarero" width="390" height="844" class="w-full h-auto block">
           </div>
         </div>
@@ -157,9 +158,9 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Ventajas -->
-    <section id="ventajas" class="mx-auto max-w-6xl px-4 mt-16 scroll-mt-20">
+    <section id="ventajas" class="mx-auto max-w-6xl px-4 mt-16 scroll-mt-16">
       <div class="text-center max-w-2xl mx-auto mb-10">
-        <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Por qué Kommandex</h2>
+        <h2 class="text-3xl font-bold text-navy-900 dark:text-white">¿Por qué Kommandex?</h2>
         <p class="text-muted mt-3">Menos errores, menos carreras y un servicio más fluido.</p>
       </div>
       <div class="grid gap-5 md:grid-cols-2">
@@ -174,10 +175,10 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Funciones -->
-    <section id="funciones" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
+    <section id="funciones" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Todo lo que pasa en el servicio, en un solo sitio</h2>
-        <p class="text-muted mt-3">Pensado para bares y restaurantes: rápido de aprender y fácil de usar con prisa.</p>
+        <p class="text-muted mt-3">Pensado para cualquier negocio de hostelería, grande o pequeño: rápido de aprender, fácil de usar con prisa y adaptable a tu manera de trabajar.</p>
       </div>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <article v-for="f in funciones" :key="f.t" class="rounded-2xl border border-default p-5 flex flex-col gap-3 hover:shadow-md transition-shadow">
@@ -189,14 +190,14 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Capturas -->
-    <section id="capturas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
+    <section id="capturas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Así se ve por dentro</h2>
         <p class="text-muted mt-3">Capturas de la aplicación real, con los datos de la demo.</p>
       </div>
       <div class="grid gap-8 md:grid-cols-2">
         <figure v-for="c in capturas" :key="c.src" class="flex flex-col gap-3 items-center rounded-2xl bg-navy-50 dark:bg-navy-900 p-6">
-          <div class="overflow-hidden bg-white shadow-xl border-navy-900/70" :class="c.movil ? 'w-48 rounded-lg border-2' : 'w-full rounded-lg border-2'">
+          <div class="overflow-hidden bg-white shadow-xl border-navy-900/70" :class="c.movil ? 'w-48 rounded-sm border-2' : 'w-full rounded-sm border-2'">
             <img :src="c.src" :alt="c.t" :width="c.movil ? 390 : 1024" :height="c.movil ? 844 : 768" loading="lazy" class="w-full h-auto block">
           </div>
           <figcaption class="text-center">
@@ -208,7 +209,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Guía de uso -->
-    <section id="guia" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
+    <section id="guia" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
       <div class="text-center max-w-2xl mx-auto mb-8">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Guía de uso</h2>
         <p class="text-muted mt-3">Qué hace cada persona del equipo, paso a paso.</p>
@@ -217,7 +218,7 @@ const suscribirse = (id: string) =>
         <button
           v-for="g in guia" :id="`tab-${g.id}`" :key="g.id" type="button" role="tab"
           :aria-selected="rolGuia === g.id" :aria-controls="`panel-${g.id}`"
-          class="inline-flex items-center gap-2 rounded-full border-2 px-4 py-2 font-semibold transition-colors"
+          class="inline-flex items-center gap-2 rounded-lg border-2 px-4 py-2 font-semibold transition-colors"
           :class="rolGuia === g.id ? 'bg-navy-900 text-white border-navy-900 dark:bg-navy-300 dark:text-navy-950 dark:border-navy-300' : 'border-default hover:bg-navy-50 dark:hover:bg-navy-900'"
           @click="rolGuia = g.id"
         ><UIcon :name="g.icono" class="size-5" />{{ g.nombre }}</button>
@@ -235,7 +236,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Planes -->
-    <section id="planes" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-20">
+    <section id="planes" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Planes para cada local</h2>
         <p class="text-muted mt-3">Empieza gratis y crece cuando lo necesites.</p>
@@ -255,13 +256,17 @@ const suscribirse = (id: string) =>
             <span class="text-4xl font-bold text-navy-900 dark:text-white">{{ p.precio }}</span>
             <span class="text-muted">{{ p.periodo }}</span>
           </p>
+          <p class="font-semibold text-navy-900 dark:text-white">{{ p.incluye }}</p>
           <ul class="flex flex-col gap-2 flex-1">
             <li v-for="x in p.puntos" :key="x" class="flex gap-2"><UIcon name="i-lucide-check" class="size-5 mt-0.5 text-navy-600 shrink-0" />{{ x }}</li>
           </ul>
           <UButton size="xl" block :variant="p.destacado ? 'solid' : 'outline'" @click="suscribirse(p.id)">Suscribirse</UButton>
         </article>
       </div>
-      <p class="text-center text-sm text-muted mt-6">Proyecto de portfolio: los planes son una maqueta y no se cobra nada.</p>
+      <p class="mt-8 mx-auto max-w-2xl rounded-lg border-2 border-navy-600 bg-navy-50 dark:bg-navy-900 px-4 py-3 text-center text-lg font-semibold text-navy-900 dark:text-white flex items-center justify-center gap-2" role="note">
+        <UIcon name="i-lucide-info" class="size-6 shrink-0 text-navy-600 dark:text-navy-300" />
+        Proyecto de portfolio: los planes son una maqueta. No se cobra nada ni se piden datos de pago.
+      </p>
     </section>
 
     <!-- Preguntas -->
