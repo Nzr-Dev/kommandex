@@ -2,7 +2,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@nuxt/ui', '@nuxt/eslint', '@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt'],
+  modules: ['@nuxt/ui', '@nuxt/eslint', '@pinia/nuxt', '@vite-pwa/nuxt'],
   css: ['~/assets/css/main.css'],
   app: {
     head: {
@@ -18,11 +18,6 @@ export default defineNuxtConfig({
   // Claro por defecto y siempre manual (sin seguir el sistema). La clave nueva ignora preferencias guardadas antes.
   colorMode: { preference: 'light', fallback: 'light', storageKey: 'kx-tema' },
   routeRules: { '/planes': { redirect: '/#planes' } },
-  i18n: {
-    defaultLocale: 'es',
-    strategy: 'no_prefix',
-    locales: [{ code: 'es', language: 'es-ES', name: 'Español', file: 'es.json' }]
-  },
   runtimeConfig: {
     supabaseServiceKey: '',
     pinSecret: '',

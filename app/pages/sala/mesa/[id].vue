@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { hayRepetidas } from '~~/shared/cola'
+
 definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
 
 interface Opcion { id: string, nombre: string, suplemento: number }
@@ -9,7 +11,7 @@ interface Prod {
 }
 interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[], alergia: boolean, alergiaTexto: string }
 interface Nota { id: string, texto: string, categorias: string[], productos: string[] }
-interface Linea { id: string, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, area: { nombre: string } | null }
+interface Linea { id: string, producto_id: string | null, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, area: { nombre: string } | null }
 interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
 
 const route = useRoute()
@@ -87,7 +89,7 @@ const cargarMesa = async () => {
   creadaPor.value = cu?.creada_por ?? null
   mesasCuenta.value = (mc ?? []).map(x => x.mesa as unknown as { id: string, numero: string }).filter(Boolean)
   const { data } = await $supabase.from('comanda')
-    .select('id, numero, enviada_en, linea(id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, area(nombre))')
+    .select('id, numero, enviada_en, linea(id, producto_id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, area(nombre))')
     .eq('cuenta_id', cuentaId.value).order('numero')
   comandas.value = (data ?? []) as unknown as Comanda[]
 }
@@ -152,8 +154,23 @@ const alergiaATodo = () => {
   vibrar(40)
 }
 
-const enviar = async () => {
+// Aviso de comanda repetida: mismo producto y cantidad en esta mesa hace poco (p. ej. ya pedido en papel o por otro camarero)
+const repetidos = ref<string[]>([])
+const comprobarRepetidas = () => {
+  const existentes = comandas.value.flatMap(c => c.linea
+    .filter(l => l.estado !== 'anulada' && l.producto_id)
+    .map(l => ({ productoId: l.producto_id as string, cantidad: l.cantidad, creada: new Date(c.enviada_en).getTime() })))
+  const ids = hayRepetidas(carrito.value.map(i => ({ productoId: i.producto.id, cantidad: i.cantidad })), existentes, Date.now())
+  return [...new Set(ids)].map(id => productos.value.find(p => p.id === id)?.nombre ?? '').filter(Boolean)
+}
+const enviar = () => {
   if (!carrito.value.length || enviando.value) return
+  repetidos.value = comprobarRepetidas()
+  if (!repetidos.value.length) void lanzarEnvio()
+}
+const lanzarEnvio = async () => {
+  if (!carrito.value.length || enviando.value) return
+  repetidos.value = []
   enviando.value = true
   error.value = ''
   claveEnvio.value ||= crypto.randomUUID() // el reintento reutiliza la clave: no duplica la comanda
@@ -183,7 +200,7 @@ const enviar = async () => {
   } catch (e) {
     if (esErrorDeRed(e)) {
       // Sin red: se guarda en el dispositivo y se envía sola al volver la conexión
-      cola.encolar(mesa.value?.numero ?? '', cuerpo)
+      cola.encolar(mesa.value?.numero ?? '', cuerpo, carrito.value.map(i => `${i.cantidad}× ${i.producto.nombre}`).join(', '))
       aviso.value = 'Sin conexión: la comanda está guardada y se enviará sola al volver la red.'
       claveEnvio.value = null
       carrito.value = []
@@ -329,7 +346,14 @@ const retenidasPorPase = (c: Comanda) => {
           {{ urgente ? 'Urgente ✓' : 'Marcar urgente' }}
         </UButton>
       </div>
-      <UButton v-if="carrito.length" size="xl" block :loading="enviando" @click="enviar">Enviar · {{ euros(totalPedido) }}</UButton>
+      <div v-if="repetidos.length" class="rounded-lg border border-amber-500 bg-amber-500/10 p-3 flex flex-col gap-2" role="alert">
+        <p><strong>¿Repetido?</strong> Esta mesa ya pidió hace poco lo mismo: {{ repetidos.join(', ') }}.</p>
+        <div class="flex gap-2">
+          <UButton size="lg" color="neutral" variant="outline" class="flex-1" @click="repetidos = []">Revisar</UButton>
+          <UButton size="lg" class="flex-1" @click="lanzarEnvio">Enviar igualmente</UButton>
+        </div>
+      </div>
+      <UButton v-else-if="carrito.length" size="xl" block :loading="enviando" @click="enviar">Enviar · {{ euros(totalPedido) }}</UButton>
     </section>
 
     <!-- CUENTA -->

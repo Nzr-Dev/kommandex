@@ -19,13 +19,14 @@ export const PERMISOS = [
   'carta.editar',
   'equipo.gestionar',
   'ajustes.editar',
-  'pantalla.ver'
+  'pantalla.ver',
+  'papel.registrar'
 ] as const
 export type Permiso = (typeof PERMISOS)[number]
 
 const GESTION: Permiso[] = [
   'comanda.crear', 'linea.anular', 'cuenta.cerrar', 'cuenta.reabrir', 'mesas.juntar', 'jornada.cerrar',
-  'ventas.ver', 'historial.ver', 'aviso.global', 'inventario.gestionar', 'reservas.gestionar'
+  'ventas.ver', 'historial.ver', 'aviso.global', 'inventario.gestionar', 'reservas.gestionar', 'papel.registrar'
 ]
 
 // Cada permiso es una bandera independiente para poder añadir roles propios más adelante.

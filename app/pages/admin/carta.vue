@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ProductoFila } from '~/components/admin/AdminProducto.vue'
+import type { ValorAlergenos } from '~/components/admin/AdminAlergenos.vue'
 
 definePageMeta({ layout: 'admin', middleware: 'rol', roles: ['administrador'] })
 interface Cat { id: string, nombre: string, orden: number }
@@ -12,6 +13,9 @@ const areas = useCrud<{ id: string, nombre: string, orden: number }>('area')
 const catNueva = ref('')
 const notaNueva = ref('')
 const prod = reactive({ nombre: '', precio: '', categoria_id: '' })
+// Al crear un producto se pregunta por los alérgenos; por defecto queda «Lo haré después»
+const alergenosNuevo = ref<ValorAlergenos>({ alergenos: [], alergenos_revisado: false })
+const pendientes = computed(() => productos.lista.value.filter(p => !p.alergenos_revisado).length)
 
 onMounted(async () => { await Promise.all([categorias.cargar(), productos.cargar(), notas.cargar(), areas.cargar(), cargarVinculos()]) })
 
@@ -59,9 +63,10 @@ const addProducto = async () => {
   if (!prod.nombre.trim() || prod.precio === '') return
   const ok = await productos.crear({
     nombre: prod.nombre.trim(), precio: Number(prod.precio),
-    categoria_id: prod.categoria_id || null, orden: productos.lista.value.length
+    categoria_id: prod.categoria_id || null, orden: productos.lista.value.length,
+    alergenos: alergenosNuevo.value.alergenos, alergenos_revisado: alergenosNuevo.value.alergenos_revisado
   })
-  if (ok) { prod.nombre = ''; prod.precio = '' }
+  if (ok) { prod.nombre = ''; prod.precio = ''; alergenosNuevo.value = { alergenos: [], alergenos_revisado: false } }
 }
 // Reka UI no admite elementos con valor vacío: se usa un valor centinela
 const SIN_CATEGORIA = '__ninguna__'
@@ -96,9 +101,13 @@ const porCategoria = computed(() => {
       <UInput v-model="prod.nombre" size="xl" placeholder="Nombre" class="col-span-2" />
       <UInput v-model="prod.precio" size="xl" type="number" step="0.01" min="0" placeholder="Precio €" />
       <USelect :model-value="prod.categoria_id || SIN_CATEGORIA" size="xl" :items="opcionesCat" @update:model-value="(v: string) => prod.categoria_id = v === SIN_CATEGORIA ? '' : v" />
+      <AdminAlergenos v-model="alergenosNuevo" class="col-span-2" />
       <UButton type="submit" size="xl" block class="col-span-2">Añadir producto</UButton>
     </form>
     <p v-if="productos.error.value" class="text-red-600" role="alert">{{ productos.error.value }}</p>
+    <p v-if="pendientes" class="rounded-lg border border-amber-600 p-2 text-sm" role="status">
+      {{ pendientes }} {{ pendientes === 1 ? 'producto tiene' : 'productos tienen' }} los alérgenos sin indicar. En la carta pública se avisa de que se consulte al personal.
+    </p>
 
     <div v-for="g in porCategoria" :key="g.id || 'sin'" class="flex flex-col gap-2">
       <h2 class="text-lg font-medium">{{ g.nombre }}</h2>

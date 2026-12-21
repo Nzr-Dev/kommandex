@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { Rol } from '~~/shared/permisos'
+import type { HorarioLocal } from '~~/shared/jornada'
 
 export interface MiembroSesion {
   id: string
@@ -9,7 +10,16 @@ export interface MiembroSesion {
   rol: Rol
 }
 
-export interface NegocioSesion { nombre: string, codigo_local: string, es_demo: boolean, alergia_activa: boolean }
+export type { FranjaHorario, HorarioLocal } from '~~/shared/jornada'
+
+export interface NegocioSesion {
+  nombre: string, codigo_local: string, es_demo: boolean, alergia_activa: boolean
+  inventario_activo: boolean, tardia_minutos: number, zona_horaria: string
+  horario: HorarioLocal | null
+  aviso_jornada: boolean, aviso_jornada_margen_min: number, aviso_jornada_respaldo_horas: number
+}
+
+const CAMPOS_NEGOCIO = 'nombre, codigo_local, es_demo, alergia_activa, inventario_activo, tardia_minutos, zona_horaria, horario, aviso_jornada, aviso_jornada_margen_min, aviso_jornada_respaldo_horas'
 
 export const useSesionStore = defineStore('sesion', () => {
   const { $supabase } = useNuxtApp()
@@ -25,7 +35,7 @@ export const useSesionStore = defineStore('sesion', () => {
     const { data } = await $supabase.from('miembro').select('id, negocio_id, usuario, apodo, rol').eq('id', s.session.user.id).maybeSingle()
     miembro.value = (data as MiembroSesion | null) ?? null
     if (miembro.value) {
-      const { data: n } = await $supabase.from('negocio').select('nombre, codigo_local, es_demo, alergia_activa').maybeSingle()
+      const { data: n } = await $supabase.from('negocio').select(CAMPOS_NEGOCIO).maybeSingle()
       negocio.value = (n as NegocioSesion | null) ?? null
     } else negocio.value = null
   }

@@ -28,8 +28,15 @@ const funciones = [
   { i: 'i-lucide-calendar-clock', t: 'Reservas', d: 'Anota las reservas del día y avisa si dos se pisan en la misma mesa.' },
   { i: 'i-lucide-package', t: 'Inventario opcional', d: 'Actívalo solo si lo necesitas, para todo o solo para lo que quieras controlar. Si no, ni lo verás.' },
   { i: 'i-lucide-chart-column', t: 'Jornada e historial', d: 'Ventas por hora, producto y camarero. Exporta el cierre a CSV o PDF.' },
-  { i: 'i-lucide-qr-code', t: 'Carta pública con QR', d: 'Una carta siempre al día, lista para imprimir el QR y pegarlo en cada mesa.' },
-  { i: 'i-lucide-wifi-off', t: 'Aguanta sin conexión', d: 'Si se cae el wifi, la comanda se guarda y se envía sola al volver, sin duplicarse.' }
+  { i: 'i-lucide-qr-code', t: 'Carta digital con alérgenos', d: 'Un único QR para todo el local, con tu aspecto y los alérgenos de cada producto, siempre al día.' },
+  { i: 'i-lucide-wifi-off', t: 'Aguanta sin conexión', d: 'Si se cae internet, las comandas se guardan y no se pierde nada. Al volver, tú decides qué hacer con las antiguas.' }
+]
+
+// Qué pasa cuando falla la conexión: solo se promete lo que la aplicación hace
+const continuidad = [
+  { i: 'i-lucide-wifi-off', t: 'Se cae el wifi', d: 'La comanda se guarda en el dispositivo y se envía sola al volver la conexión, sin duplicarse. Si el móvil tiene datos, sigue funcionando con ellos.' },
+  { i: 'i-lucide-clock-alert', t: 'Pasa un buen rato sin internet', d: 'Las comandas antiguas no se envían a ciegas: la app te pregunta si mandarlas a preparación o registrarlas como ya servidas. Nada se pierde ni se borra solo.' },
+  { i: 'i-lucide-file-pen-line', t: 'Trabajas con papel', d: 'Cuando vuelva todo, el encargado registra las comandas en papel con su hora real, para que las ventas y la cuenta queden completas.' }
 ]
 
 const capturas = [
@@ -50,7 +57,8 @@ const guia = [
       'En «Pedido» ajusta cantidades, pone el pase, añade notas rápidas y marca «Alergia» cuando haga falta.',
       'Pulsa «Enviar»: cada producto llega solo a su área. Puedes marcarlo como urgente.',
       'Mira el mapa: amarillo en preparación, verde listo para servir, rojo si tarda demasiado.',
-      'Cuando lo sirvas, toca «Marcar servido». Al final, cierra la cuenta.'
+      'Cuando lo sirvas, toca «Marcar servido». Al final, cierra la cuenta.',
+      'Si se cae internet, la comanda queda guardada. Si es antigua, la app te pregunta qué hacer con ella: nunca se envía ni se borra a ciegas.'
     ]
   },
   {
@@ -61,7 +69,8 @@ const guia = [
       'Cada fila muestra el camarero, la mesa, lo pedido y los comentarios. Las alergias salen en rojo y primero.',
       'Marca cada producto con ✓ según lo vayas terminando, o «Todo listo» para el pedido entero.',
       'Lo terminado baja a «Hechos», en gris. Si hay que repetirlo, «Restaurar» lo devuelve como urgente.',
-      'Activa el sonido para oír cuando entre un pedido nuevo.'
+      'Activa el sonido para oír cuando entre un pedido nuevo.',
+      'Un pedido «Tardía» se tomó sin conexión hace rato: confirma si «Ya se hizo antes» o si hay que «Preparar».'
     ]
   },
   {
@@ -70,7 +79,8 @@ const guia = [
     pasos: [
       'Ve y atiende todas las mesas, igual que un camarero.',
       'Gestiona las reservas del día y el inventario.',
-      'Anula líneas, reabre cuentas y cierra la jornada.',
+      'Anula líneas, reabre cuentas y cierra la jornada (te avisamos si se olvida cerrarla).',
+      'Registra después las comandas que se tomaron en papel, con su hora real.',
       'Consulta las ventas y el historial de lo ocurrido en el servicio.'
     ]
   },
@@ -78,7 +88,8 @@ const guia = [
     id: 'administrador', nombre: 'Administrador', icono: 'i-lucide-settings',
     intro: 'Deja el local a tu manera: tú decides cómo se organiza el equipo.',
     pasos: [
-      'Crea la carta: categorías, productos, modificadores y notas rápidas generales, por categoría o por producto.',
+      'Crea la carta: categorías, productos con sus alérgenos, modificadores y notas rápidas generales, por categoría o por producto.',
+      'Personaliza el aspecto de la carta pública (colores, letra y portada), míralo en la vista previa y publícalo. Su QR es único para todo el local.',
       'Dibuja el salón con tantas distribuciones como necesites y cambia entre ellas.',
       'Crea las áreas de preparación y asigna a cada empleado las suyas y las mesas que atiende.',
       'Elige el modo de mesas (abierto, compartido o asignado) y cámbiale el nombre a los roles.',
@@ -112,7 +123,9 @@ const faq = [
   { p: '¿Necesito comprar tablets o terminales?', r: 'No. Funciona en cualquier dispositivo con un navegador moderno: el móvil o la tablet que ya tengas, sin hardware especial.' },
   { p: '¿Tengo que instalar una aplicación?', r: 'No. Kommandex funciona en el navegador. Si quieres, puedes añadir un acceso directo a la pantalla de inicio para abrirla como una app, pero es opcional.' },
   { p: '¿Cobra los pedidos o emite facturas?', r: 'No. Kommandex gestiona comandas y cuentas, pero no cobra ni factura: eso sigue siendo cosa de tu caja.' },
-  { p: '¿Qué pasa si se cae internet?', r: 'Las comandas se guardan en el dispositivo y se envían solas al volver la conexión, sin duplicarse.' },
+  { p: '¿Qué pasa si se cae internet?', r: 'Las comandas se guardan en el dispositivo y se envían solas al volver la conexión, sin duplicarse. Si llevan guardadas mucho rato (tú eliges cuánto), la app no las manda a ciegas: pregunta si enviarlas a preparación o registrarlas como ya servidas. Y si trabajaste con papel, el encargado puede registrarlo después con su hora real.' },
+  { p: '¿Puedo indicar los alérgenos de cada producto?', r: 'Sí. Cada producto puede llevar los 14 alérgenos de declaración obligatoria y la carta pública los muestra con bolitas de colores y una leyenda. Lo que no se ha indicado aparece como «sin indicar: consulta al personal». Declararlos correctamente es responsabilidad del local.' },
+  { p: '¿Puedo personalizar la carta que ven los clientes?', r: 'Sí: colores, tipo de letra y portada, con vista previa antes de publicar. El QR es uno solo para todo el local y, si algún día quieres cambiarlo, generas uno nuevo.' },
   { p: '¿Cada empleado ve todo?', r: 'No. Cada rol tiene permisos fijos: el camarero ve la sala, Preparación solo los pedidos de sus áreas y el administrador la gestión. El administrador elige las áreas de cada persona, las mesas asignadas, el modo de mesas y los nombres de los roles.' },
   { p: '¿Hay modo oscuro?', r: 'Sí. Hay modo claro (el de por defecto) y modo oscuro, y se cambia con un interruptor desde cualquier pantalla.' }
 ]
@@ -186,6 +199,26 @@ const suscribirse = (id: string) =>
           <h3 class="font-semibold text-lg text-navy-900 dark:text-white">{{ f.t }}</h3>
           <p class="text-muted">{{ f.d }}</p>
         </article>
+      </div>
+    </section>
+
+    <!-- Que no pare el servicio -->
+    <section id="continuidad" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+      <div class="rounded-3xl bg-navy-50 dark:bg-navy-900 p-6 md:p-10">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Que no pare el servicio</h2>
+          <p class="text-muted mt-3">Si falla internet o la luz, tu equipo sabe qué hacer y no se pierde ninguna comanda.</p>
+        </div>
+        <ol class="grid gap-4 md:grid-cols-3">
+          <li v-for="(c, n) in continuidad" :key="c.t" class="rounded-2xl bg-default border border-default p-5 flex flex-col gap-2">
+            <span class="flex items-center gap-3">
+              <span class="size-10 shrink-0 rounded-full bg-navy-900 text-white dark:bg-navy-300 dark:text-navy-950 grid place-items-center font-bold">{{ n + 1 }}</span>
+              <UIcon :name="c.i" class="size-6 text-navy-600 dark:text-navy-300" />
+            </span>
+            <h3 class="font-semibold text-lg text-navy-900 dark:text-white">{{ c.t }}</h3>
+            <p class="text-muted">{{ c.d }}</p>
+          </li>
+        </ol>
       </div>
     </section>
 

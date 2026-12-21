@@ -111,3 +111,21 @@ Ahora mismo `localhost` y la web de Vercel usan el mismo proyecto de Supabase, a
 ## Migración 17
 
 `20261221000017_miembro_nombre.sql` añade `nombre` y `apellidos` a `miembro`. El registro del administrador los pide y se guardan al crear el negocio.
+
+## Carta con alérgenos, aspecto, jornada y contingencia (migración 18)
+
+`20261222000018_carta_jornada_contingencia.sql` añade:
+- Alérgenos por producto (los 14 de declaración obligatoria). Un producto «sin indicar» nunca se presenta como «sin alérgenos».
+- `negocio.codigo_carta`: el código del QR único de la carta, distinto del código de local de los empleados y renovable.
+- Aspecto de la carta con borrador, publicación y restauración del anterior.
+- Inventario opcional (`inventario_activo`, apagado en los negocios nuevos; la demo lo trae activado).
+- Horario del local y ajustes del aviso de jornada sin cerrar. El aviso nunca cierra nada ni bloquea el servicio.
+- Comandas guardadas sin conexión: hora real (`tomada_en`), marca de «tardía», registro de comandas en papel y la función `resolver_tardia`.
+
+Aplícala con `pnpm supabase db push --remote` ANTES de desplegar el código nuevo (mira siempre la línea `Target:`).
+
+**Regla de oro:** en un negocio real nada se borra ni se descarta solo. Solo la demo caduca (4 h sin usarla). Las comandas guardadas antiguas esperan a que una persona decida y «Descartar» siempre pide confirmación.
+
+## Idiomas (módulo i18n retirado de momento)
+
+La aplicación está solo en español, así que se ha quitado `@nuxtjs/i18n` de las dependencias. Era el único paquete que exigía `oxc-parser`, cuyo archivo nativo (`.node`) Smart App Control de Windows bloquea. La carpeta `i18n/` se conserva. Cuando se traduzca la aplicación se vuelve a añadir con `pnpm add @nuxtjs/i18n` y su bloque `i18n` en `nuxt.config.ts` (`defaultLocale: 'es'`, `strategy: 'no_prefix'`).

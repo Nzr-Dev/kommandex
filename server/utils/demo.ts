@@ -72,6 +72,13 @@ export const limpiarDemos = async (admin: SupabaseClient, maximo = 20) => {
   return borradas
 }
 
+/** Reinicia los datos de la demo y deja activado el inventario, que en un negocio real viene apagado. */
+const reiniciarDemo = async (admin: SupabaseClient, negocioId: string) => {
+  const { error } = await admin.rpc('reiniciar_demo', { p_negocio: negocioId })
+  if (error) throw createError({ statusCode: 500, statusMessage: error.message })
+  await admin.from('negocio').update({ inventario_activo: true }).eq('id', negocioId).eq('es_demo', true)
+}
+
 /** Crea una demo nueva, con sus usuarios y sus datos de ejemplo. */
 const crearDemo = async (event: H3Event, admin: SupabaseClient) => {
   await limpiarDemos(admin, 5).catch(() => 0) // la limpieza es un extra: nunca impide crear
@@ -89,8 +96,7 @@ const crearDemo = async (event: H3Event, admin: SupabaseClient) => {
     const negocioId = data as string
     try {
       await asegurarUsuarios(event, admin, negocioId, codigo)
-      const { error: e2 } = await admin.rpc('reiniciar_demo', { p_negocio: negocioId })
-      if (e2) throw createError({ statusCode: 500, statusMessage: e2.message })
+      await reiniciarDemo(admin, negocioId)
     } catch (e) {
       await borrarDemo(admin, negocioId).catch(() => {}) // no se deja una demo a medias
       throw e
@@ -106,7 +112,7 @@ const abrirDemo = async (event: H3Event, admin: SupabaseClient, codigo: string) 
   if (!data?.demo_expira_en || new Date(data.demo_expira_en as string).getTime() < Date.now()) return null
   const id = data.id as string
   await admin.from('negocio').update({ demo_expira_en: new Date(Date.now() + HORAS_DEMO * 3_600_000).toISOString() }).eq('id', id)
-  if (await asegurarUsuarios(event, admin, id, codigo)) await admin.rpc('reiniciar_demo', { p_negocio: id })
+  if (await asegurarUsuarios(event, admin, id, codigo)) await reiniciarDemo(admin, id)
   return { id, codigo }
 }
 

@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import type { ValorAlergenos } from './AdminAlergenos.vue'
+
 export interface ProductoFila {
   id: string, nombre: string, precio: number, categoria_id: string | null
   estado: 'disponible' | 'agotado' | 'oculto', imagen: string | null
+  alergenos: string[], alergenos_revisado: boolean
 }
 interface Grupo { id: string, nombre: string, obligatorio: boolean }
 interface Opcion { id: string, grupo_id: string, nombre: string, suplemento: number }
@@ -108,6 +111,7 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_
       <span class="flex-1 font-medium">{{ producto.nombre }}</span>
       <span>{{ producto.precio.toFixed(2) }} €</span>
       <span v-if="producto.estado !== 'disponible'" class="text-sm opacity-70">{{ producto.estado }}</span>
+      <UBadge v-if="!producto.alergenos_revisado" color="warning" variant="subtle" size="sm">Alérgenos pendientes</UBadge>
     </button>
 
     <div v-if="abierto" class="p-3 pt-0 flex flex-col gap-4">
@@ -132,6 +136,11 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_
           <span v-if="!areas.length" class="opacity-70">Crea primero las áreas.</span>
         </div>
       </div>
+
+      <AdminAlergenos
+        :model-value="{ alergenos: producto.alergenos ?? [], alergenos_revisado: producto.alergenos_revisado }"
+        @update:model-value="(v: ValorAlergenos) => emit('cambiar', { alergenos: v.alergenos, alergenos_revisado: v.alergenos_revisado })"
+      />
 
       <div>
         <p class="font-medium mb-2">Imagen</p>

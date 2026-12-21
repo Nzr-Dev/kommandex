@@ -7,8 +7,8 @@ const { puede } = usePermisos()
 const cola = useColaEnvios()
 const reintentar = () => { void cola.vaciar() }
 let temporizador: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  cola.cargar()
+onMounted(async () => {
+  await cola.cargar()
   void cola.vaciar()
   window.addEventListener('online', reintentar)
   temporizador = setInterval(reintentar, 20_000)
@@ -30,12 +30,8 @@ const pestanas = computed(() => [
   <div class="min-h-dvh flex flex-col">
     <AppCabecera :titulo="sesion.negocio?.nombre ?? ''" :atras="atras" />
     <AppBannerDemo />
-    <div v-if="cola.pendientes.value.length" class="border-b border-amber-500 bg-amber-500/10 p-2 text-sm flex flex-col gap-1" role="status">
-      <div v-for="p in cola.pendientes.value" :key="p.id" class="flex items-center justify-between gap-2">
-        <span>Mesa {{ p.mesa }}: {{ p.error ? `rechazada (${p.error})` : 'pendiente de enviar, sin conexión' }}</span>
-        <UButton v-if="p.error" size="xs" variant="outline" @click="cola.descartar(p.id)">Descartar</UButton>
-      </div>
-    </div>
+    <AppAvisoJornada />
+    <AppColaRevision />
     <main class="flex-1 p-3 w-full max-w-3xl mx-auto"><slot /></main>
     <nav class="sticky bottom-0 grid gap-1 p-2 border-t border-default bg-default" :class="pestanas.length === 3 ? 'grid-cols-3' : 'grid-cols-2'" aria-label="Navegación de la sala">
       <UButton

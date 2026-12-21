@@ -5,23 +5,42 @@ definePageMeta({ layout: 'admin', middleware: 'rol', roles: ['administrador', 'e
 useHead({ title: 'Carta pública · Kommandex' })
 
 const { $supabase } = useNuxtApp()
-interface QrItem { etiqueta: string, url: string, img: string }
-const local = ref<QrItem | null>(null)
-const mesas = ref<QrItem[]>([])
+const sesion = useSesionStore()
+const puedeRenovar = computed(() => sesion.miembro?.rol === 'administrador')
+const url = ref('')
+const img = ref('')
+const nombre = ref('')
 const cargando = ref(true)
+const confirmando = ref(false)
+const aviso = ref('')
 const imprimir = () => window.print()
 
+const pintar = async (codigo: string) => {
+  url.value = `${window.location.origin}/c/${codigo}`
+  img.value = await QRCode.toDataURL(url.value, { margin: 1, width: 600 })
+}
+
 onMounted(async () => {
-  const { data: n } = await $supabase.from('negocio').select('nombre, codigo_local').maybeSingle()
-  if (n) {
-    const base = `${window.location.origin}/c/${n.codigo_local}`
-    const hacer = async (etiqueta: string, url: string): Promise<QrItem> => ({ etiqueta, url, img: await QRCode.toDataURL(url, { margin: 1, width: 400 }) })
-    local.value = await hacer(n.nombre, base)
-    const { data: m } = await $supabase.from('mesa').select('numero, tipo').order('numero')
-    mesas.value = await Promise.all((m ?? []).filter(x => x.tipo === 'mesa').map(x => hacer(`Mesa ${x.numero}`, `${base}?mesa=${encodeURIComponent(x.numero)}`)))
-  }
+  const { data: n } = await $supabase.from('negocio').select('nombre, codigo_carta').maybeSingle()
+  if (n) { nombre.value = n.nombre; await pintar(n.codigo_carta) }
   cargando.value = false
 })
+
+// Código nuevo sin caracteres ambiguos (0/o, 1/l). Si chocara con otro, se reintenta.
+const codigoNuevo = () => {
+  const alfabeto = 'abcdefghjkmnpqrstuvwxyz23456789'
+  const bytes = crypto.getRandomValues(new Uint8Array(10))
+  return Array.from(bytes, b => alfabeto[b % alfabeto.length]).join('')
+}
+const renovar = async () => {
+  aviso.value = ''
+  for (let i = 0; i < 3; i++) {
+    const nuevo = codigoNuevo()
+    const { error } = await $supabase.from('negocio').update({ codigo_carta: nuevo }).eq('id', sesion.miembro?.negocio_id ?? '')
+    if (!error) { await pintar(nuevo); confirmando.value = false; aviso.value = 'Listo. El QR anterior ya no funciona: imprime y cambia el de tus mesas.'; return }
+  }
+  aviso.value = 'No se ha podido generar un QR nuevo. Inténtalo de nuevo.'
+}
 </script>
 
 <template>
@@ -29,31 +48,41 @@ onMounted(async () => {
     <header class="print:hidden flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-semibold">Carta pública</h1>
-        <p class="text-muted max-w-prose">Tus clientes ven la carta escaneando un QR. Imprímelos y pégalos en la entrada o en cada mesa: la carta siempre está al día.</p>
+        <p class="text-muted max-w-prose">
+          Un único QR para todo el local. Imprímelo una vez y pégalo donde quieras (mesas, entrada, barra): siempre muestra la carta al día.
+        </p>
       </div>
-      <UButton icon="i-lucide-printer" size="lg" @click="imprimir">Imprimir</UButton>
+      <div class="flex gap-2">
+        <UButton to="/admin/carta-aspecto" icon="i-lucide-palette" variant="soft" size="lg">Aspecto de la carta</UButton>
+        <UButton icon="i-lucide-printer" size="lg" @click="imprimir">Imprimir</UButton>
+      </div>
     </header>
 
-    <p v-if="cargando" class="text-muted">Generando códigos…</p>
+    <p v-if="cargando" class="text-muted">Generando el código…</p>
 
-    <div v-if="local" class="rounded-2xl border border-default p-4 flex flex-col sm:flex-row items-center gap-4 break-inside-avoid">
-      <img :src="local.img" :alt="`QR de la carta de ${local.etiqueta}`" class="size-44 bg-white p-1 rounded">
-      <div class="text-center sm:text-left">
-        <strong class="text-lg">QR del local</strong>
-        <p class="text-sm text-muted">Para la entrada o la barra.</p>
-        <NuxtLink :to="local.url" target="_blank" class="underline break-all text-sm">{{ local.url }}</NuxtLink>
+    <div v-if="img" class="rounded-2xl border border-default p-4 flex flex-col sm:flex-row items-center gap-4 break-inside-avoid">
+      <img :src="img" :alt="`QR de la carta de ${nombre}`" class="size-56 bg-white p-1 rounded">
+      <div class="text-center sm:text-left flex flex-col gap-1">
+        <strong class="text-lg">{{ nombre }}</strong>
+        <p class="text-sm text-muted">Escanéalo con el móvil para ver la carta.</p>
+        <NuxtLink :to="url" target="_blank" class="underline break-all text-sm">{{ url }}</NuxtLink>
       </div>
     </div>
 
-    <div v-if="mesas.length">
-      <h2 class="font-semibold text-lg mb-3">Un QR por mesa</h2>
-      <ul class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-        <li v-for="m in mesas" :key="m.etiqueta" class="rounded-2xl border border-default p-3 flex flex-col items-center gap-1 break-inside-avoid">
-          <img :src="m.img" :alt="`QR de la carta, ${m.etiqueta}`" class="w-full max-w-36 bg-white p-1 rounded">
-          <strong>{{ m.etiqueta }}</strong>
-        </li>
-      </ul>
+    <div v-if="img && puedeRenovar" class="print:hidden rounded-2xl border border-default p-4 flex flex-col gap-3">
+      <h2 class="font-semibold">¿Se ha filtrado o quieres cambiarlo?</h2>
+      <p class="text-sm text-muted max-w-prose">Puedes generar un QR nuevo. El anterior dejará de funcionar y tendrás que volver a imprimirlo y cambiarlo en el local.</p>
+      <div v-if="!confirmando">
+        <UButton color="neutral" variant="outline" icon="i-lucide-refresh-cw" @click="confirmando = true">Generar un QR nuevo</UButton>
+      </div>
+      <div v-else class="flex flex-col gap-2">
+        <p class="font-medium text-error">Los QR que ya tienes pegados dejarán de funcionar. ¿Continuar?</p>
+        <div class="flex gap-2">
+          <UButton color="error" @click="renovar">Sí, generar uno nuevo</UButton>
+          <UButton color="neutral" variant="ghost" @click="confirmando = false">Cancelar</UButton>
+        </div>
+      </div>
     </div>
-    <p v-else-if="!cargando" class="text-muted print:hidden">Cuando crees mesas, aquí aparecerá un QR para cada una.</p>
+    <p v-if="aviso" class="print:hidden" role="status">{{ aviso }}</p>
   </section>
 </template>

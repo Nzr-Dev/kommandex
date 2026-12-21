@@ -5,7 +5,7 @@ interface Area { id: string, nombre: string, cronometro: boolean, umbral_min: nu
 interface Fila {
   id: string, nombre: string, cantidad: number, nota: string | null, pase: number
   estado: 'retenida' | 'pendiente' | 'en_preparacion' | 'lista' | 'servida'
-  urgente: boolean, alergia: boolean, alergia_texto: string | null
+  urgente: boolean, alergia: boolean, alergia_texto: string | null, tardia: boolean
   creada_en: string, liberada_en: string | null, lista_en: string | null, comanda_id: string
   comanda: { numero: number, autor_nombre: string | null, cuenta: { etiqueta: string | null, cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
@@ -56,7 +56,7 @@ const activarSonido = () => {
   pitido()
 }
 
-const CAMPOS = 'id, nombre, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, autor_nombre, cuenta(etiqueta, cuenta_mesa(mesa(numero))))'
+const CAMPOS = 'id, nombre, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, tardia, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, autor_nombre, cuenta(etiqueta, cuenta_mesa(mesa(numero))))'
 const cargar = async () => {
   if (!areaId.value) return
   const [p, h] = await Promise.all([
@@ -107,6 +107,12 @@ const tarjetas = computed(() => {
   return [...m.values()]
 })
 const urgente = (t: Tarjeta) => t.activas.some(f => f.urgente)
+// Comanda que llegó tarde (se tomó sin conexión): hay que confirmar si ya se hizo antes de prepararla
+const lineasTardias = (t: Tarjeta) => t.activas.filter(f => f.tardia)
+const tardiaT = (t: Tarjeta) => lineasTardias(t).length > 0
+const haceTomada = (t: Tarjeta) => minutosDesde(lineasTardias(t).map(f => f.creada_en).sort()[0] ?? '', ahora.value)
+const resolverTardia = (t: Tarjeta, que: 'ya_hecho' | 'preparar') =>
+  accion(() => sesion.api('/api/lineas/tardia', { lineaIds: lineasTardias(t).map(f => f.id), accion: que }))
 const desde = (t: Tarjeta) => t.activas.map(base).sort()[0] ?? ''
 // Por hacer: urgentes primero y después por hora de llegada (el más antiguo arriba)
 const porHacer = computed(() => tarjetas.value.filter(t => t.activas.length)
@@ -161,7 +167,7 @@ const alternarUrgente = (t: Tarjeta) =>
       <article
         v-for="t in porHacer" :key="t.id"
         class="rounded-xl border-2 p-3 grid gap-3 md:grid-cols-[6.5rem_9rem_1fr_auto] items-start"
-        :class="[urgente(t) ? 'border-red-600 bg-red-50 dark:bg-red-950/40' : tarde(t) ? 'border-red-500' : 'border-default', t.activas.some(f => f.alergia) ? 'border-l-[10px] border-l-red-600' : '']"
+        :class="[urgente(t) ? 'border-red-600 bg-red-50 dark:bg-red-950/40' : tardiaT(t) ? 'border-violet-600 bg-violet-50 dark:bg-violet-950/40' : tarde(t) ? 'border-red-500' : 'border-default', t.activas.some(f => f.alergia) ? 'border-l-[10px] border-l-red-600' : '']"
       >
         <div class="rounded-lg border border-default px-2 py-1 text-center">
           <div class="text-2xl font-bold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
@@ -172,6 +178,9 @@ const alternarUrgente = (t: Tarjeta) =>
           <p v-if="mesaDe(t).etiqueta" class="text-sm opacity-70">{{ mesaDe(t).etiqueta }}</p>
           <span v-if="urgente(t)" class="mt-1 inline-flex items-center gap-1 rounded-md bg-red-600 text-white text-sm font-bold px-2 py-0.5">
             <UIcon name="i-lucide-flame" class="size-4" /> URGENTE
+          </span>
+          <span v-if="tardiaT(t)" class="mt-1 flex items-center gap-1 rounded-md bg-violet-700 text-white text-sm font-bold px-2 py-0.5">
+            <UIcon name="i-lucide-clock-alert" class="size-4 shrink-0" /> TARDÍA: tomada hace {{ haceTomada(t) }} min
           </span>
         </div>
         <ul class="flex flex-col gap-2">
@@ -197,7 +206,7 @@ const alternarUrgente = (t: Tarjeta) =>
               </div>
             </div>
             <UButton
-              v-if="f.estado === 'pendiente' || f.estado === 'en_preparacion'" size="xl" variant="outline" color="neutral"
+              v-if="(f.estado === 'pendiente' || f.estado === 'en_preparacion') && !f.tardia" size="xl" variant="outline" color="neutral"
               icon="i-lucide-check" :aria-label="`Marcar listo: ${f.nombre}`" @click="cambiar([f.id], 'lista')"
             />
             <UIcon v-else-if="f.estado === 'lista' || f.estado === 'servida'" name="i-lucide-check" class="size-8 mt-1" />
@@ -205,7 +214,12 @@ const alternarUrgente = (t: Tarjeta) =>
         </ul>
         <div class="flex md:flex-col items-center md:items-end justify-between gap-2 md:min-w-40">
           <p v-if="area?.cronometro" class="text-3xl font-bold tabular-nums" :class="tarde(t) ? 'text-error' : ''">{{ minutos(t) }} min</p>
-          <UButton size="xl" block icon="i-lucide-check-check" @click="todoListo(t)">Todo listo</UButton>
+          <template v-if="tardiaT(t)">
+            <p class="text-sm font-semibold text-violet-800 dark:text-violet-300 md:text-right">¿Ya se hizo esta comanda?</p>
+            <UButton size="xl" block color="neutral" variant="outline" icon="i-lucide-check" @click="resolverTardia(t, 'ya_hecho')">Ya se hizo antes</UButton>
+            <UButton size="xl" block icon="i-lucide-chef-hat" @click="resolverTardia(t, 'preparar')">Preparar</UButton>
+          </template>
+          <UButton v-else size="xl" block icon="i-lucide-check-check" @click="todoListo(t)">Todo listo</UButton>
           <UButton size="md" variant="ghost" :color="urgente(t) ? 'neutral' : 'error'" icon="i-lucide-flame" @click="alternarUrgente(t)">
             {{ urgente(t) ? 'Quitar urgente' : 'Urgente' }}
           </UButton>

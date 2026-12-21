@@ -8,6 +8,8 @@ const bajoMinimo = ref<{ id: string, nombre: string, unidad: string, existencias
 onMounted(async () => {
   const { data } = await $supabase.from('negocio').select('nombre, codigo_local').maybeSingle()
   negocio.value = data
+  // Sin inventario activado no se muestra nada de stock
+  if (!sesion.negocio?.inventario_activo) return
   const { data: a } = await $supabase.from('articulo').select('id, nombre, unidad, existencias, minimo')
   bajoMinimo.value = (a ?? []).filter(x => Number(x.existencias) <= Number(x.minimo))
 })
