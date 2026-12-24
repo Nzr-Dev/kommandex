@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { faseTiempo } from '~~/shared/tiempos'
 import { hayRepetidas } from '~~/shared/cola'
 
 definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
@@ -11,13 +12,14 @@ interface Prod {
 }
 interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[], alergia: boolean, alergiaTexto: string }
 interface Nota { id: string, texto: string, categorias: string[], productos: string[] }
-interface Linea { id: string, producto_id: string | null, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, area: { nombre: string } | null }
+interface Linea { id: string, producto_id: string | null, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, creada_en: string, liberada_en: string | null, area: { nombre: string, cronometro: boolean, umbral_min: number | null } | null }
 interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
 
 const route = useRoute()
 const { $supabase } = useNuxtApp()
 const sesion = useSesionStore()
 const cola = useColaEnvios()
+const ahora = useAhora()
 const aviso = ref('')
 const mesaId = route.params.id as string
 // Mesas que se juntan con esta al abrir la cuenta (?con=id1,id2)
@@ -89,7 +91,7 @@ const cargarMesa = async () => {
   creadaPor.value = cu?.creada_por ?? null
   mesasCuenta.value = (mc ?? []).map(x => x.mesa as unknown as { id: string, numero: string }).filter(Boolean)
   const { data } = await $supabase.from('comanda')
-    .select('id, numero, enviada_en, linea(id, producto_id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, area(nombre))')
+    .select('id, numero, enviada_en, linea(id, producto_id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, creada_en, liberada_en, area(nombre, cronometro, umbral_min))')
     .eq('cuenta_id', cuentaId.value).order('numero')
   comandas.value = (data ?? []) as unknown as Comanda[]
 }
@@ -252,6 +254,14 @@ const mesasAccion = async (accion: 'juntar' | 'separar' | 'mover', mesa: string,
 }
 const lineasVivas = computed(() => comandas.value.flatMap(c => c.linea).filter(l => l.estado !== 'anulada'))
 const totalCuenta = computed(() => lineasVivas.value.reduce((s, l) => s + Number(l.precio) * l.cantidad, 0))
+// Color de la línea en la cuenta: amarillo en preparación (rojo si va tarde), verde cuando está lista o servida
+const claseEstado = (l: Linea) => {
+  if (l.estado === 'lista' || l.estado === 'servida') return 'bg-green-600 text-white'
+  if (l.estado === 'anulada') return 'bg-slate-300 text-slate-800'
+  if (l.estado === 'retenida') return 'bg-slate-200 text-slate-900 dark:bg-slate-600 dark:text-white'
+  const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.area.umbral_min) === 'rojo'
+  return tarde ? 'bg-red-600 text-white' : 'bg-amber-300 text-amber-950'
+}
 const etiquetaEstado: Record<string, string> = {
   pendiente: 'En preparación', retenida: 'Retenida', en_preparacion: 'En preparación', lista: 'Lista', servida: 'Servida', anulada: 'Anulada'
 }
@@ -285,7 +295,7 @@ const retenidasPorPase = (c: Comanda) => {
         <button
           v-for="p in visibles" :key="p.id" type="button"
           class="relative min-h-20 rounded-xl border-2 p-2 text-left flex flex-col gap-1 disabled:opacity-40 transition-transform active:scale-95"
-          :class="[ultimo === p.id ? 'ring-4 ring-sky-400 border-sky-500 scale-105' : unidadesDe(p) ? 'border-navy-600 bg-navy-50' : 'border-default']"
+          :class="[ultimo === p.id ? 'ring-4 ring-sky-400 border-sky-500 scale-105 kx-tarjeta' : unidadesDe(p) ? 'border-navy-600 bg-navy-50 text-navy-950 dark:bg-navy-800 dark:text-white dark:border-navy-300' : 'border-default kx-tarjeta']"
           :disabled="p.estado === 'agotado'" @click="tocar(p)"
         >
           <img v-if="p.imagen" :src="p.imagen" alt="" class="h-20 w-full rounded-lg object-cover" loading="lazy">
@@ -300,7 +310,7 @@ const retenidasPorPase = (c: Comanda) => {
     <!-- PEDIDO -->
     <section v-if="pestana === 'pedido'" class="flex flex-col gap-3">
       <p v-if="!carrito.length" class="opacity-70 text-center">Aún no has añadido nada. Ve a la carta.</p>
-      <div v-for="i in carrito" :key="i.clave + i.pase" class="border border-default rounded-xl p-3 flex flex-col gap-2">
+      <div v-for="i in carrito" :key="i.clave + i.pase" class="kx-tarjeta border border-default rounded-xl p-3 flex flex-col gap-2">
         <div class="flex items-center gap-2">
           <div class="flex-1">
             <strong>{{ i.producto.nombre }}</strong>
@@ -359,7 +369,7 @@ const retenidasPorPase = (c: Comanda) => {
     <!-- CUENTA -->
     <section v-if="pestana === 'cuenta'" class="flex flex-col gap-4">
       <p v-if="!cuentaId" class="opacity-70 text-center">Esta mesa no tiene cuenta abierta.</p>
-      <div v-for="c in comandas" :key="c.id" class="border border-default rounded-xl p-3 flex flex-col gap-2">
+      <div v-for="c in comandas" :key="c.id" class="kx-tarjeta border border-default rounded-xl p-3 flex flex-col gap-2">
         <div class="flex justify-between opacity-70 text-sm">
           <span class="flex items-center gap-2">Comanda {{ c.numero }}
             <span v-if="comandaUrgente(c)" class="inline-flex items-center gap-1 rounded bg-red-600 text-white text-xs font-bold px-1.5 py-0.5"><UIcon name="i-lucide-flame" class="size-3" />URGENTE</span>
@@ -370,7 +380,7 @@ const retenidasPorPase = (c: Comanda) => {
           <div class="flex items-center gap-2">
             <span class="flex-1">{{ l.cantidad }} × {{ l.nombre }}<em v-if="l.nota" class="opacity-70"> · {{ l.nota }}</em>
               <span v-if="l.alergia" class="ml-1 inline-flex items-center gap-1 rounded border border-red-600 px-1 text-xs font-bold text-red-700 dark:text-red-300 no-underline"><UIcon name="i-lucide-triangle-alert" class="size-3 text-amber-500" />Alergia<template v-if="l.alergia_texto">: {{ l.alergia_texto }}</template></span></span>
-            <span class="text-sm px-2 rounded-full bg-blue-100 text-blue-900">{{ etiquetaEstado[l.estado] }}</span>
+            <span class="text-sm font-semibold px-2 py-0.5 rounded-full" :class="claseEstado(l)">{{ etiquetaEstado[l.estado] }}</span>
           </div>
           <div class="flex gap-2">
             <UButton v-if="l.estado === 'lista' && puedoTocar(l)" size="lg" color="success" @click="cambiar(l.id, 'servida')">Servido</UButton>
@@ -397,7 +407,7 @@ const retenidasPorPase = (c: Comanda) => {
           <div class="flex justify-between font-semibold border-t border-default pt-1"><span>Total (IVA incluido)</span><span>{{ euros(totalCuenta) }}</span></div>
           <p class="text-center text-sm opacity-70 pt-2">No válido como factura</p>
         </div>
-        <div v-if="puedoCerrar" class="flex flex-col gap-2 border border-default rounded-xl p-3">
+        <div v-if="puedoCerrar" class="flex flex-col gap-2 kx-tarjeta border border-default rounded-xl p-3">
           <p class="font-medium">Mesas de la cuenta: {{ mesasCuenta.map(m => m.numero).join(' + ') }}</p>
           <div v-if="libres.length" class="flex gap-2">
             <USelect v-model="destino" class="flex-1" size="xl" placeholder="Mesa libre" :items="libres.map(m => ({ label: `Mesa ${m.numero}`, value: m.id }))" />

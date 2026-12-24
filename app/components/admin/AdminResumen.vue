@@ -24,9 +24,9 @@ const lista = (o: Record<string, number>) => Object.entries(o).map(([n, v]) => (
 <template>
   <div class="flex flex-col gap-5">
     <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="border border-default rounded-xl p-3"><div class="text-sm opacity-70">Ventas</div><div class="text-2xl font-semibold">{{ euros(total) }}</div></div>
-      <div class="border border-default rounded-xl p-3"><div class="text-sm opacity-70">Cuentas</div><div class="text-2xl font-semibold">{{ resumen.cuentas }}</div></div>
-      <div class="border border-default rounded-xl p-3"><div class="text-sm opacity-70">Media</div><div class="text-2xl font-semibold">{{ resumen.cuentas ? euros(total / resumen.cuentas) : '—' }}</div></div>
+      <div class="kx-tarjeta border border-default rounded-xl p-3"><div class="text-sm opacity-70">Ventas</div><div class="text-2xl font-semibold">{{ euros(total) }}</div></div>
+      <div class="kx-tarjeta border border-default rounded-xl p-3"><div class="text-sm opacity-70">Cuentas</div><div class="text-2xl font-semibold">{{ resumen.cuentas }}</div></div>
+      <div class="kx-tarjeta border border-default rounded-xl p-3"><div class="text-sm opacity-70">Media</div><div class="text-2xl font-semibold">{{ resumen.cuentas ? euros(total / resumen.cuentas) : '—' }}</div></div>
     </div>
 
     <section v-if="horas.length" class="flex flex-col gap-1">

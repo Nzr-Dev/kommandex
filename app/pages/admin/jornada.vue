@@ -64,7 +64,7 @@ const cerrar = async () => {
           <h2 class="text-lg font-semibold">Cuentas cerradas hoy</h2>
           <p class="text-sm opacity-70">Si te equivocaste al cerrar, reabre la cuenta. La mesa tiene que estar libre.</p>
           <ul class="flex flex-col gap-2">
-            <li v-for="c in cerradas" :key="c.id" class="flex items-center justify-between gap-2 border border-default rounded-xl p-3">
+            <li v-for="c in cerradas" :key="c.id" class="flex items-center justify-between gap-2 kx-tarjeta border border-default rounded-xl p-3">
               <span>Mesa {{ nombreCuenta(c) }} · {{ horaCorta(c.cerrada_en) }}</span>
               <UButton variant="outline" @click="reabrir(c)">Reabrir</UButton>
             </li>

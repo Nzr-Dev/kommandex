@@ -22,3 +22,15 @@
 .dark {
   --ui-primary: var(--color-navy-300);
 }
+
+/* Fondo de página y fondo de tarjetas: la página es un poco más oscura para que las tarjetas destaquen */
+:root {
+  --kx-fondo: #e6ecf5;
+  --kx-tarjeta: #ffffff;
+}
+.dark {
+  --kx-fondo: var(--ui-bg);
+  --kx-tarjeta: var(--ui-bg-elevated);
+}
+body { background-color: var(--kx-fondo); }
+.kx-tarjeta { background-color: var(--kx-tarjeta); }

@@ -105,7 +105,7 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_
 </script>
 
 <template>
-  <li class="border border-default rounded-lg">
+  <li class="kx-tarjeta border border-default rounded-lg">
     <button type="button" class="w-full flex items-center gap-3 p-3 text-left min-h-12" @click="abierto = !abierto">
       <img v-if="producto.imagen" :src="producto.imagen" alt="" class="size-10 rounded object-cover">
       <span class="flex-1 font-medium">{{ producto.nombre }}</span>
@@ -149,7 +149,7 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_
 
       <div class="flex flex-col gap-3">
         <p class="font-medium">Modificadores</p>
-        <div v-for="g in grupos" :key="g.id" class="border border-default rounded-lg p-3 flex flex-col gap-2">
+        <div v-for="g in grupos" :key="g.id" class="kx-tarjeta border border-default rounded-lg p-3 flex flex-col gap-2">
           <div class="flex items-center gap-3">
             <strong class="flex-1">{{ g.nombre }}</strong>
             <USwitch :model-value="g.obligatorio" label="Obligatorio" @update:model-value="(v: boolean) => obligatorio(g, v)" />

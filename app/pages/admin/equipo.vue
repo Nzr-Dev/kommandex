@@ -85,7 +85,7 @@ onMounted(cargarNombres)
     <section class="flex flex-col gap-3">
       <h1 class="text-2xl font-semibold">Equipo</h1>
       <ul class="flex flex-col gap-3">
-        <li v-for="f in equipo" :key="f.id" class="border border-default rounded-lg p-3 flex flex-col gap-3">
+        <li v-for="f in equipo" :key="f.id" class="kx-tarjeta border border-default rounded-lg p-3 flex flex-col gap-3">
           <div class="flex items-center gap-3">
             <div class="flex-1">
               <strong>{{ f.apodo }}</strong>

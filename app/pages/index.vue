@@ -28,7 +28,7 @@ const funciones = [
   { i: 'i-lucide-calendar-clock', t: 'Reservas', d: 'Anota las reservas del día y avisa si dos se pisan en la misma mesa.' },
   { i: 'i-lucide-package', t: 'Inventario opcional', d: 'Actívalo solo si lo necesitas, para todo o solo para lo que quieras controlar. Si no, ni lo verás.' },
   { i: 'i-lucide-chart-column', t: 'Jornada e historial', d: 'Ventas por hora, producto y camarero. Exporta el cierre a CSV o PDF.' },
-  { i: 'i-lucide-qr-code', t: 'Carta digital con alérgenos', d: 'Un único QR para todo el local, con tu aspecto y los alérgenos de cada producto, siempre al día.' },
+  { i: 'i-lucide-qr-code', t: 'Carta digital con alérgenos', d: 'Un único QR para todo el local, con los colores y la letra de tu local y los alérgenos de cada producto, siempre al día.' },
   { i: 'i-lucide-wifi-off', t: 'Aguanta sin conexión', d: 'Si se cae internet, las comandas se guardan y no se pierde nada. Al volver, tú decides qué hacer con las antiguas.' }
 ]
 
@@ -160,10 +160,10 @@ const suscribirse = (id: string) =>
           <p class="text-sm text-muted">Prueba la demo sin registrarte · Sin hardware especial · Funciona en cualquier dispositivo con navegador moderno</p>
         </div>
         <div class="relative mx-auto w-full max-w-xl">
-          <div class="rounded-md border-[5px] border-navy-900 shadow-2xl overflow-hidden bg-white">
+          <div class="rounded-md border-[5px] border-navy-900 dark:border-slate-400 shadow-2xl overflow-hidden bg-navy-900">
             <img src="/capturas/preparacion.webp" alt="Pantalla de Preparación con los pedidos de cocina" width="1024" height="844" class="w-full h-auto block">
           </div>
-          <div class="absolute -bottom-6 -left-2 sm:-left-8 w-[34%] rounded-md border-4 border-navy-900 shadow-2xl overflow-hidden bg-white">
+          <div class="absolute -bottom-6 -left-2 sm:-left-8 w-[34%] rounded-md border-4 border-navy-900 dark:border-slate-400 shadow-2xl overflow-hidden bg-navy-900">
             <img src="/capturas/sala-mapa.webp" alt="Mapa de mesas en el móvil del camarero" width="390" height="844" class="w-full h-auto block">
           </div>
         </div>
@@ -171,7 +171,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Ventajas -->
-    <section id="ventajas" class="mx-auto max-w-6xl px-4 mt-16 scroll-mt-16">
+    <section id="ventajas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">¿Por qué Kommandex?</h2>
         <p class="text-muted mt-3">Menos errores, menos carreras y un servicio más fluido.</p>
@@ -188,7 +188,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Funciones -->
-    <section id="funciones" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+    <section id="funciones" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Todo lo que pasa en el servicio, en un solo sitio</h2>
         <p class="text-muted mt-3">Pensado para cualquier negocio de hostelería, grande o pequeño: rápido de aprender, fácil de usar con prisa y adaptable a tu manera de trabajar.</p>
@@ -203,7 +203,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Que no pare el servicio -->
-    <section id="continuidad" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+    <section id="continuidad" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="rounded-3xl bg-navy-50 dark:bg-navy-900 p-6 md:p-10">
         <div class="text-center max-w-2xl mx-auto mb-8">
           <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Que no pare el servicio</h2>
@@ -223,14 +223,14 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Capturas -->
-    <section id="capturas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+    <section id="capturas" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Así se ve por dentro</h2>
         <p class="text-muted mt-3">Capturas de la aplicación real, con los datos de la demo.</p>
       </div>
       <div class="grid gap-8 md:grid-cols-2">
         <figure v-for="c in capturas" :key="c.src" class="flex flex-col gap-3 items-center rounded-2xl bg-navy-50 dark:bg-navy-900 p-6">
-          <div class="overflow-hidden bg-white shadow-xl border-navy-900/70" :class="c.movil ? 'w-48 rounded-sm border-2' : 'w-full rounded-sm border-2'">
+          <div class="overflow-hidden bg-navy-900 shadow-xl border-navy-900 dark:border-slate-400" :class="c.movil ? 'w-48 rounded-sm border-2' : 'w-full rounded-sm border-2'">
             <img :src="c.src" :alt="c.t" :width="c.movil ? 390 : 1024" :height="c.movil ? 844 : 768" loading="lazy" class="w-full h-auto block">
           </div>
           <figcaption class="text-center">
@@ -242,7 +242,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Guía de uso -->
-    <section id="guia" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+    <section id="guia" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="text-center max-w-2xl mx-auto mb-8">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Guía de uso</h2>
         <p class="text-muted mt-3">Qué hace cada persona del equipo, paso a paso.</p>
@@ -269,7 +269,7 @@ const suscribirse = (id: string) =>
     </section>
 
     <!-- Planes -->
-    <section id="planes" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-16">
+    <section id="planes" class="mx-auto max-w-6xl px-4 pt-20 scroll-mt-4">
       <div class="text-center max-w-2xl mx-auto mb-10">
         <h2 class="text-3xl font-bold text-navy-900 dark:text-white">Planes para cada local</h2>
         <p class="text-muted mt-3">Empieza gratis y crece cuando lo necesites.</p>

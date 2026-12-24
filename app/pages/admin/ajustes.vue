@@ -129,7 +129,7 @@ const guardar = async () => {
       <h2 class="font-medium">Excepciones al modo de mesas</h2>
       <p class="opacity-70">Un camarero o una zona pueden tener un modo distinto. El del camarero manda sobre el de la zona.</p>
       <ul class="flex flex-col gap-2">
-        <li v-for="x in excepciones" :key="x.id" class="flex items-center gap-2 border border-default rounded-lg p-2">
+        <li v-for="x in excepciones" :key="x.id" class="flex items-center gap-2 kx-tarjeta border border-default rounded-lg p-2">
           <span class="flex-1">{{ quien(x) }}: <strong>{{ x.modo }}</strong></span>
           <UButton variant="ghost" color="error" aria-label="Quitar excepción" @click="borrarExcepcion(x.id)">✕</UButton>
         </li>
@@ -197,7 +197,7 @@ const guardar = async () => {
         <div class="flex flex-col gap-2">
           <h3 class="font-medium">Horario del local (opcional)</h3>
           <p class="text-sm opacity-70">Si abres con jornada partida, añade varias franjas. Una franja que acaba pasada la medianoche (de 20:00 a 02:00) cuenta para el día en que empieza.</p>
-          <div v-for="d in DIAS" :key="d.n" class="border border-default rounded-lg p-2 flex flex-col gap-2">
+          <div v-for="d in DIAS" :key="d.n" class="kx-tarjeta border border-default rounded-lg p-2 flex flex-col gap-2">
             <div class="flex items-center gap-2">
               <strong class="flex-1">{{ d.t }}</strong>
               <span v-if="!franjas(d.n).length" class="text-sm opacity-70">Sin horario</span>

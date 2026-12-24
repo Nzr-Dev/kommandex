@@ -129,3 +129,9 @@ Aplícala con `pnpm supabase db push --remote` ANTES de desplegar el código nue
 ## Idiomas (módulo i18n retirado de momento)
 
 La aplicación está solo en español, así que se ha quitado `@nuxtjs/i18n` de las dependencias. Era el único paquete que exigía `oxc-parser`, cuyo archivo nativo (`.node`) Smart App Control de Windows bloquea. La carpeta `i18n/` se conserva. Cuando se traduzca la aplicación se vuelve a añadir con `pnpm add @nuxtjs/i18n` y su bloque `i18n` en `nuxt.config.ts` (`defaultLocale: 'es'`, `strategy: 'no_prefix'`).
+
+## Preparación, reservas y aspecto (migración 19)
+
+`20261224000019_linea_opciones.sql` añade `linea.opciones` (las opciones elegidas de un plato, para mostrarlas aparte en Preparación), `reserva.creada_en` (orden de la lista de reservas) y vuelve a crear `enviar_comanda` para guardar las opciones. Aplícala **antes** de desplegar el código: `pnpm supabase db push --remote` (comprueba que `Target:` dice Kommandex · production).
+
+Colores por tiempo de preparación (`shared/tiempos.ts`): con el tiempo de preparación U del área, el pedido se ve neutro hasta el 100 %, verde hasta el 125 %, amarillo hasta el 150 % y rojo a partir de ahí. Los puntos del mapa de mesas y las líneas de la cuenta usan la misma escala.

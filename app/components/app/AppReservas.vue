@@ -20,17 +20,18 @@ const hoy = () => {
   return d.toISOString().slice(0, 10)
 }
 const dia = ref(hoy())
-const nueva = reactive({ nombre: '', personas: '2', hora: '21:00', mesa_id: '', telefono: '', notas: '' })
+const nueva = reactive({ hora: '21:00', personas: '2', nombre: '', telefono: '', mesa_id: '', notas: '' })
 
 const cargar = async () => {
   const desde = new Date(`${dia.value}T00:00:00`)
   const hasta = new Date(desde)
   hasta.setDate(hasta.getDate() + 1)
   const [r, m] = await Promise.all([
-    $supabase.from('reserva').select('*').gte('fecha_hora', desde.toISOString()).lt('fecha_hora', hasta.toISOString()).order('fecha_hora'),
+    $supabase.from('reserva').select('*').gte('fecha_hora', desde.toISOString()).lt('fecha_hora', hasta.toISOString()).order('fecha_hora').order('creada_en'),
     $supabase.from('mesa').select('id, numero').order('numero')
   ])
   error.value = r.error?.message ?? ''
+  // Por orden de llegada: primero la hora; a la misma hora, la que se anotó antes
   reservas.value = (r.data ?? []) as Reserva[]
   mesas.value = (m.data ?? []) as { id: string, numero: string }[]
 }
@@ -83,34 +84,34 @@ const pendientes = computed(() => reservas.value.filter(r => r.estado === 'pendi
 
 <template>
   <div class="space-y-4">
-    <header class="flex flex-wrap items-center justify-between gap-3">
+    <header>
       <h1 class="text-xl font-bold">Reservas</h1>
-      <label class="flex items-center gap-2 font-medium">
-        Seleccionar fecha:
-        <input v-model="dia" type="date" class="rounded-md border border-default bg-default p-2 font-normal">
-      </label>
     </header>
 
     <p v-if="error" class="text-error" role="alert">{{ error }}</p>
 
+    <!-- Todo en un solo cuadro y en el orden en que se piden los datos -->
     <form class="grid grid-cols-2 gap-3 rounded-lg border border-default p-3" @submit.prevent="crear">
-      <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Nombre
-        <input v-model="nueva.nombre" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
-      </label>
-      <label class="flex flex-col gap-1 text-sm font-medium">Personas
-        <input v-model="nueva.personas" type="number" min="1" inputmode="numeric" placeholder="Nº de personas" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      <label class="flex flex-col gap-1 text-sm font-medium">Seleccionar fecha:
+        <input v-model="dia" type="date" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
       </label>
       <label class="flex flex-col gap-1 text-sm font-medium">Hora
         <input v-model="nueva.hora" type="time" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
       </label>
-      <label class="flex flex-col gap-1 text-sm font-medium">Mesa
+      <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Número de personas
+        <input v-model="nueva.personas" type="number" min="1" inputmode="numeric" placeholder="Nº de personas" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Nombre
+        <input v-model="nueva.nombre" required class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="flex flex-col gap-1 text-sm font-medium">Teléfono
+        <input v-model="nueva.telefono" type="tel" class="rounded-md border border-default bg-default p-2 text-base font-normal">
+      </label>
+      <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Mesa
         <select v-model="nueva.mesa_id" class="rounded-md border border-default bg-default p-2 text-base font-normal">
           <option value="">Sin mesa</option>
           <option v-for="m in mesas" :key="m.id" :value="m.id">Mesa {{ m.numero }}</option>
         </select>
-      </label>
-      <label class="flex flex-col gap-1 text-sm font-medium">Teléfono
-        <input v-model="nueva.telefono" type="tel" class="rounded-md border border-default bg-default p-2 text-base font-normal">
       </label>
       <label class="col-span-2 flex flex-col gap-1 text-sm font-medium">Notas
         <input v-model="nueva.notas" placeholder="Alergias, celebración…" class="rounded-md border border-default bg-default p-2 text-base font-normal">

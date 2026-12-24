@@ -130,7 +130,7 @@ const porCategoria = computed(() => {
     <p class="rounded-lg border border-red-600 p-2 text-sm"><strong>Alergia</strong> es un botón fijo que sale primero en todos los productos (se desactiva en Ajustes).</p>
     <p v-if="errorAmbito" class="text-red-600" role="alert">{{ errorAmbito }}</p>
     <ul class="flex flex-col gap-2">
-      <li v-for="n in notas.lista.value" :key="n.id" class="border border-default rounded-xl p-2 flex flex-col gap-2">
+      <li v-for="n in notas.lista.value" :key="n.id" class="kx-tarjeta border border-default rounded-xl p-2 flex flex-col gap-2">
         <div class="flex items-center gap-2">
           <div class="flex-1">
             <strong>{{ n.texto }}</strong>

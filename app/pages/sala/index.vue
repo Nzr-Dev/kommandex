@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { faseTiempo } from '~~/shared/tiempos'
 import type { ItemMapa } from '~/components/sala/SalaMapa.vue'
 
 definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
@@ -107,7 +108,7 @@ const puntosPorCuenta = computed(() => {
     const p = m.get(c) ?? { amarillo: 0, verde: 0, rojo: 0 }
     if (l.estado === 'lista') p.verde += l.cantidad
     else {
-      const tarde = !!l.area?.cronometro && !!l.area.umbral_min && minutosDesde(l.liberada_en ?? l.creada_en, ahora.value) >= l.area.umbral_min
+      const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.area.umbral_min) === 'rojo'
       if (tarde) p.rojo += l.cantidad
       else p.amarillo += l.cantidad
     }

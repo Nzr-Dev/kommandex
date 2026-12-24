@@ -79,7 +79,7 @@ const exportarDetalle = () => {
       </div>
       <ul class="flex flex-col gap-2">
         <li v-for="f in filas" :key="f.jornada_id">
-          <button type="button" class="w-full min-h-14 border border-default rounded-xl p-3 flex items-center justify-between text-left" @click="abrir(f)">
+          <button type="button" class="w-full min-h-14 kx-tarjeta border border-default rounded-xl p-3 flex items-center justify-between text-left" @click="abrir(f)">
             <span>{{ fechaCorta(f.jornada.apertura) }} · {{ horaCorta(f.jornada.apertura) }}–{{ horaCorta(f.jornada.cierre) }}</span>
             <span class="font-semibold">{{ euros(f.total) }}</span>
           </button>

@@ -11,6 +11,8 @@ const route = useRoute()
 onMounted(cargarNombres)
 
 const enAdmin = computed(() => route.path.startsWith('/admin'))
+// En Preparación y en la sala el interruptor del tema ya está en la cabecera
+const temaEnCabecera = computed(() => route.path.startsWith('/pantalla') || route.path.startsWith('/sala'))
 const items = computed(() => {
   const m = sesion.miembro
   const cuenta = [{ label: m ? `${m.apodo} · ${nombreRol(m.rol)}` : 'Cuenta', type: 'label' as const }]
@@ -23,11 +25,13 @@ const items = computed(() => {
     ? [{ label: 'Cambiar de perfil', icon: 'i-lucide-users', to: '/demo' }]
     : []
   const ajustes = [
-    {
-      label: oscuro.value ? 'Tema claro' : 'Tema oscuro',
-      icon: oscuro.value ? 'i-lucide-sun' : 'i-lucide-moon',
-      onSelect: (e: Event) => { e.preventDefault(); alternarTema() }
-    },
+    ...(temaEnCabecera.value
+      ? []
+      : [{
+          label: oscuro.value ? 'Tema claro' : 'Tema oscuro',
+          icon: oscuro.value ? 'i-lucide-sun' : 'i-lucide-moon',
+          onSelect: (e: Event) => { e.preventDefault(); alternarTema() }
+        }]),
     ...(vibracion.soportada()
       ? [{
           label: vibracion.activa.value ? 'Vibración: activada' : 'Vibración: apagada',

@@ -66,7 +66,7 @@ const nombreZona = (id: string | null) => zonas.lista.value.find(z => z.id === i
     </form>
     <p v-if="mesas.error.value" class="text-red-600" role="alert">{{ mesas.error.value }}</p>
     <ul class="grid grid-cols-2 gap-2">
-      <li v-for="m in mesas.lista.value" :key="m.id" class="border border-default rounded-lg p-3 flex items-center justify-between">
+      <li v-for="m in mesas.lista.value" :key="m.id" class="kx-tarjeta border border-default rounded-lg p-3 flex items-center justify-between">
         <span><strong>{{ m.numero }}</strong> · {{ m.tipo === 'barra' ? 'barra' : nombreZona(m.zona_id) }}</span>
         <UButton variant="ghost" color="error" aria-label="Borrar mesa" @click="mesas.borrar(m.id)">✕</UButton>
       </li>
@@ -76,7 +76,7 @@ const nombreZona = (id: string | null) => zonas.lista.value.find(z => z.id === i
     <section v-if="camareros.length && mesas.lista.value.length" class="flex flex-col gap-3">
       <h1 class="text-2xl font-semibold">Mesas asignadas</h1>
       <p class="opacity-70">Solo cuenta cuando el modo de mesas es «asignado» (en Ajustes, para todo el local o por camarero o zona).</p>
-      <div v-for="c in camareros" :key="c.id" class="border border-default rounded-lg p-3 flex flex-col gap-2">
+      <div v-for="c in camareros" :key="c.id" class="kx-tarjeta border border-default rounded-lg p-3 flex flex-col gap-2">
         <strong>{{ c.apodo }}</strong>
         <div class="flex flex-wrap gap-4">
           <UCheckbox

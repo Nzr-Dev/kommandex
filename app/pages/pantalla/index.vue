@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { faseTiempo, type FaseTiempo } from '~~/shared/tiempos'
+
 definePageMeta({ layout: 'pantalla', middleware: 'rol', roles: ['preparacion', 'encargado', 'administrador'] })
 
 interface Area { id: string, nombre: string, cronometro: boolean, umbral_min: number | null, sonido: boolean }
 interface Fila {
-  id: string, nombre: string, cantidad: number, nota: string | null, pase: number
+  id: string, nombre: string, opciones: string | null, cantidad: number, nota: string | null, pase: number
   estado: 'retenida' | 'pendiente' | 'en_preparacion' | 'lista' | 'servida'
   urgente: boolean, alergia: boolean, alergia_texto: string | null, tardia: boolean
   creada_en: string, liberada_en: string | null, lista_en: string | null, comanda_id: string
-  comanda: { numero: number, autor_nombre: string | null, cuenta: { etiqueta: string | null, cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
+  comanda: { numero: number, enviada_en: string | null, autor_nombre: string | null, cuenta: { etiqueta: string | null, comensales: number | null, cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
 interface Tarjeta { id: string, lineas: Fila[], activas: Fila[] }
 
@@ -19,13 +21,16 @@ const areaId = ref('')
 const pendientes = ref<Fila[]>([])
 const historial = ref<Fila[]>([])
 const error = ref('')
-const sonidoActivo = useState('prep-sonido', () => false)
+const { pitar } = usePrepAjustes()
 const verMas = ref(false)
-let ctx: AudioContext | null = null
 let conocidas = new Set<string>()
 let primeraCarga = true
 
 const area = computed(() => areas.value.find(a => a.id === areaId.value) ?? null)
+// El nombre del área se muestra en la cabecera (no se repite en la página)
+const areaNombre = useState<string>('kx-area-nombre', () => '')
+watch(area, a => { areaNombre.value = a?.nombre ?? '' }, { immediate: true })
+onBeforeUnmount(() => { areaNombre.value = '' })
 
 const cargarAreas = async () => {
   let ids: string[] | null = null
@@ -39,24 +44,9 @@ const cargarAreas = async () => {
   areaId.value = areas.value.find(a => a.id === guardada)?.id ?? areas.value[0]?.id ?? ''
 }
 
-const pitido = () => {
-  if (!ctx || !sonidoActivo.value || area.value?.sonido === false) return
-  const o = ctx.createOscillator()
-  const g = ctx.createGain()
-  o.frequency.value = 880
-  g.gain.value = 0.2
-  o.connect(g).connect(ctx.destination)
-  o.start()
-  o.stop(ctx.currentTime + 0.35)
-}
-const activarSonido = () => {
-  ctx ??= new AudioContext()
-  void ctx.resume()
-  sonidoActivo.value = true
-  pitido()
-}
+const pitido = () => pitar(area.value?.sonido !== false)
 
-const CAMPOS = 'id, nombre, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, tardia, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, autor_nombre, cuenta(etiqueta, cuenta_mesa(mesa(numero))))'
+const CAMPOS = 'id, nombre, opciones, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, tardia, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, enviada_en, autor_nombre, cuenta(etiqueta, comensales, cuenta_mesa(mesa(numero))))'
 const cargar = async () => {
   if (!areaId.value) return
   const [p, h] = await Promise.all([
@@ -82,13 +72,11 @@ const pedirBloqueo = async () => {
 }
 const alVolver = () => { if (document.visibilityState === 'visible') void pedirBloqueo() }
 onMounted(async () => {
-  window.addEventListener('kx-activar-sonido', activarSonido)
   await cargarAreas()
   void pedirBloqueo()
   document.addEventListener('visibilitychange', alVolver)
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('kx-activar-sonido', activarSonido)
   document.removeEventListener('visibilitychange', alVolver)
   void bloqueo?.release()
 })
@@ -130,7 +118,24 @@ const mesaDe = (t: Tarjeta) => {
   return { texto: `${n.length > 1 ? 'Mesas' : 'Mesa'} ${n.join(' + ') || '?'}`, etiqueta: c?.etiqueta ?? null }
 }
 const minutos = (t: Tarjeta) => minutosDesde(desde(t), ahora.value)
-const tarde = (t: Tarjeta) => !!area.value?.cronometro && !!area.value.umbral_min && minutos(t) >= area.value.umbral_min
+// Fase de color según el tiempo de preparación del área (neutro, verde, amarillo, rojo)
+const fase = (t: Tarjeta): FaseTiempo => (area.value?.cronometro ? faseTiempo(minutos(t), area.value.umbral_min) : 'neutro')
+const BORDE: Record<FaseTiempo, string> = {
+  neutro: 'border-slate-400 dark:border-slate-500',
+  verde: 'border-green-600',
+  amarillo: 'border-amber-400',
+  rojo: 'border-red-600'
+}
+const TEXTO: Record<FaseTiempo, string> = { neutro: '', verde: 'text-green-700 dark:text-green-400', amarillo: 'text-amber-600 dark:text-amber-400', rojo: 'text-red-600 dark:text-red-400' }
+const claseBorde = (t: Tarjeta) => (urgente(t) ? 'border-red-600' : tardiaT(t) ? 'border-violet-600' : BORDE[fase(t)])
+// Nombre del plato sin las opciones elegidas (se muestran aparte, en ámbar)
+const nombreBase = (f: Fila) => (f.opciones && f.nombre.endsWith(` (${f.opciones})`) ? f.nombre.slice(0, -(f.opciones.length + 3)) : f.nombre)
+const detalle = (f: Fila) => [f.opciones, f.nota].filter(Boolean).join(' · ')
+const horaPedido = (t: Tarjeta) => {
+  const iso = t.lineas[0]?.comanda?.enviada_en ?? t.lineas[0]?.creada_en
+  return iso ? new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : ''
+}
+const comensalesDe = (t: Tarjeta) => t.lineas[0]?.comanda?.cuenta?.comensales ?? null
 const duracion = (t: Tarjeta) => {
   const fin = ultimaLista(t)
   const ini = t.lineas.map(base).sort()[0]
@@ -152,9 +157,9 @@ const alternarUrgente = (t: Tarjeta) =>
 
 <template>
   <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center gap-2">
+    <div v-if="areas.length > 1 || estado === 'caido'" class="flex flex-wrap items-center gap-2">
       <UButton
-        v-for="a in areas" :key="a.id" size="xl" :variant="a.id === areaId ? 'solid' : 'outline'" color="neutral"
+        v-for="a in (areas.length > 1 ? areas : [])" :key="a.id" size="xl" :variant="a.id === areaId ? 'solid' : 'outline'" color="neutral"
         @click="areaId = a.id"
       >{{ a.nombre }}</UButton>
       <span v-if="estado === 'caido'" class="ml-auto rounded-lg bg-amber-500 text-black px-3 py-2 font-semibold" role="status">Sin conexión</span>
@@ -166,20 +171,27 @@ const alternarUrgente = (t: Tarjeta) =>
     <section class="flex flex-col gap-3" aria-label="Pedidos por hacer">
       <article
         v-for="t in porHacer" :key="t.id"
-        class="rounded-xl border-2 p-3 grid gap-3 md:grid-cols-[6.5rem_9rem_1fr_auto] items-start"
-        :class="[urgente(t) ? 'border-red-600 bg-red-50 dark:bg-red-950/40' : tardiaT(t) ? 'border-violet-600 bg-violet-50 dark:bg-violet-950/40' : tarde(t) ? 'border-red-500' : 'border-default', t.activas.some(f => f.alergia) ? 'border-l-[10px] border-l-red-600' : '']"
+        class="kx-tarjeta rounded-xl border-y border-x-[12px] p-3 grid gap-3 md:grid-cols-[8.5rem_11rem_1fr_auto] items-start shadow-sm"
+        :class="[claseBorde(t), urgente(t) ? '!bg-red-100 dark:!bg-red-950/60' : tardiaT(t) ? '!bg-violet-50 dark:!bg-violet-950/40' : '']"
       >
-        <div class="rounded-lg border border-default px-2 py-1 text-center">
-          <div class="text-2xl font-bold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
-          <div class="text-xs opacity-70 truncate">{{ t.lineas[0]?.comanda?.autor_nombre ?? '—' }}</div>
+        <div class="flex flex-col gap-2">
+          <div class="rounded-lg bg-navy-900 text-white dark:bg-navy-100 dark:text-navy-950 px-2 py-2 text-center">
+            <div class="text-3xl font-extrabold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
+            <div class="mt-1 text-base font-bold truncate">{{ t.lineas[0]?.comanda?.autor_nombre ?? '—' }}</div>
+          </div>
+          <span v-if="urgente(t)" class="inline-flex items-center justify-center gap-1 rounded-md bg-red-600 text-white text-lg font-extrabold px-2 py-1">
+            <UIcon name="i-lucide-flame" class="size-6" /> URGENTE
+          </span>
+          <UButton size="lg" block :variant="urgente(t) ? 'outline' : 'soft'" :color="urgente(t) ? 'neutral' : 'error'" icon="i-lucide-flame" @click="alternarUrgente(t)">
+            {{ urgente(t) ? 'Quitar urgente' : 'Urgente' }}
+          </UButton>
         </div>
         <div>
-          <h2 class="text-2xl font-bold leading-tight">{{ mesaDe(t).texto }}</h2>
-          <p v-if="mesaDe(t).etiqueta" class="text-sm opacity-70">{{ mesaDe(t).etiqueta }}</p>
-          <span v-if="urgente(t)" class="mt-1 inline-flex items-center gap-1 rounded-md bg-red-600 text-white text-sm font-bold px-2 py-0.5">
-            <UIcon name="i-lucide-flame" class="size-4" /> URGENTE
-          </span>
-          <span v-if="tardiaT(t)" class="mt-1 flex items-center gap-1 rounded-md bg-violet-700 text-white text-sm font-bold px-2 py-0.5">
+          <h2 class="text-3xl font-bold leading-tight">{{ mesaDe(t).texto }}</h2>
+          <p v-if="mesaDe(t).etiqueta" class="text-base opacity-70">{{ mesaDe(t).etiqueta }}</p>
+          <p class="mt-1 text-base opacity-80">Pedido a las <strong>{{ horaPedido(t) }}</strong></p>
+          <p v-if="comensalesDe(t)" class="text-base opacity-80">{{ comensalesDe(t) }} comensales</p>
+          <span v-if="tardiaT(t)" class="mt-2 flex items-center gap-1 rounded-md bg-violet-700 text-white text-sm font-bold px-2 py-0.5">
             <UIcon name="i-lucide-clock-alert" class="size-4 shrink-0" /> TARDÍA: tomada hace {{ haceTomada(t) }} min
           </span>
         </div>
@@ -187,42 +199,37 @@ const alternarUrgente = (t: Tarjeta) =>
           <li
             v-for="f in t.lineas" :key="f.id"
             class="flex items-start gap-3 rounded-lg px-2 py-1"
-            :class="f.estado === 'lista' || f.estado === 'servida' ? 'opacity-50' : f.estado === 'retenida' ? 'opacity-60 border border-dashed border-default' : 'bg-elevated'"
+            :class="f.estado === 'retenida' ? 'opacity-60 border border-dashed border-default' : f.estado === 'lista' || f.estado === 'servida' ? 'bg-green-50 dark:bg-green-950/30' : 'bg-elevated'"
           >
             <span class="text-3xl font-extrabold min-w-10 text-right tabular-nums">{{ f.cantidad }}</span>
             <div class="flex-1">
-              <p class="text-xl font-bold leading-tight" :class="f.estado === 'lista' || f.estado === 'servida' ? 'line-through' : ''">
-                {{ f.nombre }}<span v-if="f.estado === 'retenida'" class="text-sm font-normal"> · pase {{ f.pase }}, en espera</span>
+              <p class="text-xl font-extrabold leading-tight" :class="f.estado === 'lista' || f.estado === 'servida' ? 'opacity-60' : ''">
+                {{ nombreBase(f) }}<span v-if="f.estado === 'retenida'" class="text-sm font-normal"> · pase {{ f.pase }}, en espera</span>
               </p>
-              <div class="flex flex-wrap items-center gap-2 mt-1">
-                <span
-                  v-if="f.alergia"
-                  class="inline-flex items-center gap-2 rounded-md border-2 border-red-600 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-extrabold px-2 py-1 uppercase"
-                >
-                  <UIcon name="i-lucide-triangle-alert" class="size-6 text-amber-500" />
-                  Alergia<template v-if="f.alergia_texto">: {{ f.alergia_texto }}</template>
-                </span>
-                <span v-if="f.nota" class="text-lg font-medium text-amber-800 dark:text-amber-300">{{ f.nota }}</span>
-              </div>
+              <p v-if="detalle(f)" class="mt-0.5 text-lg font-semibold text-amber-700 dark:text-amber-300">{{ detalle(f) }}</p>
+              <span
+                v-if="f.alergia"
+                class="mt-1 inline-flex items-center gap-2 rounded-md border-2 border-red-600 bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-extrabold px-2 py-1 uppercase"
+              >
+                <UIcon name="i-lucide-triangle-alert" class="size-6 text-amber-500" />
+                Alergia<template v-if="f.alergia_texto">: {{ f.alergia_texto }}</template>
+              </span>
             </div>
             <UButton
               v-if="(f.estado === 'pendiente' || f.estado === 'en_preparacion') && !f.tardia" size="xl" variant="outline" color="neutral"
               icon="i-lucide-check" :aria-label="`Marcar listo: ${f.nombre}`" @click="cambiar([f.id], 'lista')"
             />
-            <UIcon v-else-if="f.estado === 'lista' || f.estado === 'servida'" name="i-lucide-check" class="size-8 mt-1" />
+            <UIcon v-else-if="f.estado === 'lista' || f.estado === 'servida'" name="i-lucide-circle-check-big" class="size-9 mt-0.5 text-green-600" aria-label="Hecho" />
           </li>
         </ul>
         <div class="flex md:flex-col items-center md:items-end justify-between gap-2 md:min-w-40">
-          <p v-if="area?.cronometro" class="text-3xl font-bold tabular-nums" :class="tarde(t) ? 'text-error' : ''">{{ minutos(t) }} min</p>
+          <p v-if="area?.cronometro" class="text-4xl font-extrabold tabular-nums" :class="TEXTO[fase(t)]">{{ minutos(t) }} min</p>
           <template v-if="tardiaT(t)">
             <p class="text-sm font-semibold text-violet-800 dark:text-violet-300 md:text-right">¿Ya se hizo esta comanda?</p>
             <UButton size="xl" block color="neutral" variant="outline" icon="i-lucide-check" @click="resolverTardia(t, 'ya_hecho')">Ya se hizo antes</UButton>
             <UButton size="xl" block icon="i-lucide-chef-hat" @click="resolverTardia(t, 'preparar')">Preparar</UButton>
           </template>
           <UButton v-else size="xl" block icon="i-lucide-check-check" @click="todoListo(t)">Todo listo</UButton>
-          <UButton size="md" variant="ghost" :color="urgente(t) ? 'neutral' : 'error'" icon="i-lucide-flame" @click="alternarUrgente(t)">
-            {{ urgente(t) ? 'Quitar urgente' : 'Urgente' }}
-          </UButton>
         </div>
       </article>
       <p v-if="areas.length && !porHacer.length" class="opacity-70 text-center text-xl py-10">Todo al día.</p>
@@ -238,26 +245,30 @@ const alternarUrgente = (t: Tarjeta) =>
       </ul>
     </section>
 
-    <!-- Historial siempre visible: lo último que se hizo arriba, en gris -->
+    <!-- Historial siempre visible: lo último que se hizo arriba -->
     <section v-if="hechos.length" class="flex flex-col gap-2" aria-label="Pedidos hechos">
-      <h2 class="text-lg font-semibold opacity-80">Hechos</h2>
+      <div class="flex items-center gap-3 pt-2">
+        <h2 class="text-xl font-bold">Hechos</h2>
+        <div class="h-0.5 flex-1 bg-slate-400/60" role="separator" />
+      </div>
       <article
         v-for="t in hechosVisibles" :key="t.id"
-        class="rounded-xl border border-default bg-elevated/60 p-3 grid gap-3 md:grid-cols-[6.5rem_9rem_1fr_auto] items-center opacity-70"
+        class="kx-tarjeta rounded-xl border-y border-x-[12px] border-green-600/60 p-3 grid gap-3 md:grid-cols-[8.5rem_11rem_1fr_auto] items-center opacity-80"
       >
-        <div class="rounded-lg border border-default px-2 py-1 text-center">
-          <div class="text-xl font-bold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
-          <div class="text-xs opacity-70 truncate">{{ t.lineas[0]?.comanda?.autor_nombre ?? '—' }}</div>
+        <div class="rounded-lg bg-slate-600 text-white px-2 py-1 text-center">
+          <div class="text-2xl font-extrabold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
+          <div class="text-sm font-bold truncate">{{ t.lineas[0]?.comanda?.autor_nombre ?? '—' }}</div>
         </div>
-        <h3 class="text-xl font-semibold">{{ mesaDe(t).texto }}</h3>
+        <h3 class="text-2xl font-bold">{{ mesaDe(t).texto }}</h3>
         <ul class="flex flex-col gap-1">
           <li v-for="f in t.lineas" :key="f.id" class="flex flex-wrap items-center gap-2">
+            <UIcon name="i-lucide-circle-check-big" class="size-5 text-green-600" />
             <span class="font-bold tabular-nums">{{ f.cantidad }}</span>
-            <span class="font-semibold">{{ f.nombre }}</span>
+            <span class="font-bold">{{ nombreBase(f) }}</span>
+            <span v-if="detalle(f)" class="text-sm font-semibold text-amber-700 dark:text-amber-300">{{ detalle(f) }}</span>
             <span v-if="f.alergia" class="inline-flex items-center gap-1 text-red-700 dark:text-red-300 text-sm font-bold">
               <UIcon name="i-lucide-triangle-alert" class="size-4 text-amber-500" />Alergia<template v-if="f.alergia_texto">: {{ f.alergia_texto }}</template>
             </span>
-            <span v-if="f.nota" class="text-sm">{{ f.nota }}</span>
           </li>
         </ul>
         <div class="flex md:flex-col items-center md:items-end gap-2 md:min-w-40">

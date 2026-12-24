@@ -28,7 +28,12 @@ const pestanas = computed(() => [
 
 <template>
   <div class="min-h-dvh flex flex-col">
-    <AppCabecera :titulo="sesion.negocio?.nombre ?? ''" :atras="atras" />
+    <AppCabecera :titulo="sesion.negocio?.nombre ?? ''" :atras="atras">
+      <template #derecha>
+        <BaseReloj class="px-1" aria-label="Hora actual" />
+        <div class="px-1" title="Tema claro/oscuro"><BaseTema /></div>
+      </template>
+    </AppCabecera>
     <AppBannerDemo />
     <AppAvisoJornada />
     <AppColaRevision />

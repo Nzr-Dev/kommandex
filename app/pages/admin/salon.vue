@@ -167,7 +167,7 @@ const anadirBarra = async () => {
         >{{ nombreMesa(c.mesa_id) }}</div>
       </div>
 
-      <div v-if="sel" class="border border-default rounded-xl p-3 flex flex-col gap-3">
+      <div v-if="sel" class="kx-tarjeta border border-default rounded-xl p-3 flex flex-col gap-3">
         <strong>Mesa {{ nombreMesa(sel.mesa_id) }}</strong>
         <USelect
           :model-value="sel.forma" size="xl"

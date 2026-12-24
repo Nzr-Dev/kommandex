@@ -29,12 +29,12 @@ const productos = [
 ].map(([nombre, precio, cat], i) => ({ id: `p${i}`, nombre, precio, imagen: null, categoria_id: cat, estado: 'disponible', modificador_grupo: [] }))
 
 const tarjeta = (cid, num, numMesa, lineas, autor = 'Marta') => lineas.map(([id, nombre, cant, estado, min, nota, extra = {}]) => ({
-  id, nombre, cantidad: cant, nota: nota ?? null, pase: 1, estado, urgente: false, alergia: false, alergia_texto: null, lista_en: estado === 'lista' ? hace(1) : null,
+  id, nombre, cantidad: cant, nota: nota ?? null, pase: 1, estado, opciones: null, urgente: false, alergia: false, alergia_texto: null, lista_en: estado === 'lista' ? hace(1) : null,
   creada_en: hace(min), liberada_en: null, comanda_id: cid, ...extra,
-  comanda: { numero: num, autor_nombre: autor, cuenta: { etiqueta: null, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
+  comanda: { numero: num, enviada_en: hace(15), autor_nombre: autor, cuenta: { etiqueta: null, comensales: 4, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
 }))
 const lineasCocina = [
-  ...tarjeta('k1', 12, '3', [['l1', 'Hamburguesa', 2, 'pendiente', 13, 'Una sin cebolla'], ['l2', 'Patatas bravas', 1, 'pendiente', 13]]),
+  ...tarjeta('k1', 12, '3', [['l1', 'Hamburguesa (Poco hecha)', 2, 'pendiente', 13, 'Una sin cebolla', { opciones: 'Poco hecha' }], ['l2', 'Patatas bravas', 1, 'pendiente', 13]]),
   ...tarjeta('k2', 13, '5', [['l3', 'Croquetas de jamón', 2, 'pendiente', 3, null, { alergia: true, alergia_texto: 'Frutos secos' }], ['l4', 'Ensalada mixta', 1, 'pendiente', 3, 'Sin tomate']], 'Pablo'),
   ...tarjeta('k3', 14, '6', [['l5', 'Hamburguesa', 1, 'pendiente', 1, null, { urgente: true }]], 'Pablo'),
   ...tarjeta('k4', 11, '2', [['l6', 'Patatas bravas', 2, 'lista', 9]], 'Pablo')
@@ -66,7 +66,7 @@ function tabla(url, cabeceras) {
     case 'nota_rapida': return [{ id: 'n1', texto: 'Sin hielo', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n2', texto: 'Sin gluten', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n3', texto: 'Para compartir', nota_rapida_categoria: [], nota_rapida_producto: [] }]
     case 'carta': return []
     case 'cuenta_mesa': return url.searchParams.get('select') === 'cuenta_id' ? dev({ cuenta_id: 'c3' }) : []
-    case 'area': return [{ id: 'a1', nombre: 'Cocina', cronometro: true, umbral_min: 15, sonido: true }]
+    case 'area': return [{ id: 'a1', nombre: 'Cocina', cronometro: true, umbral_min: 10, sonido: true }]
     case 'miembro_area': return [{ area_id: 'a1' }]
     case 'comanda': return [{ id: 'm1', numero: 12, enviada_en: hace(13), linea: [
       { id: 'q1', autor_id: ID, nombre: 'Hamburguesa', precio: 12.5, cantidad: 2, nota: 'Una sin cebolla', pase: 1, estado: 'en_preparacion', area: { nombre: 'Cocina' } },

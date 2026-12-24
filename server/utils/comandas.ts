@@ -51,6 +51,7 @@ export const guardarComanda = async (event: H3Event, yo: Miembro, cuerpo: Enviar
     ;(areasP.length ? areasP : [null]).forEach((areaId, i) => {
       lineas.push({
         producto_id: p.id, area_id: areaId, nombre: p.nombre + sufijo,
+        opciones: elegidas.map(o => o!.nombre).join(', ') || null,
         precio: i === 0 ? precio : 0, cantidad: l.cantidad, nota: l.nota ?? null, pase: l.pase,
         urgente: l.urgente, alergia: l.alergia, alergia_texto: l.alergia ? (l.alergiaTexto ?? null) : null,
         descuenta: i === 0 // el stock se descuenta una sola vez por producto
