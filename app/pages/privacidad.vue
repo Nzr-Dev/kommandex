@@ -12,6 +12,7 @@ useSeoMeta({ title: 'Privacidad · Kommandex', robots: 'index, follow' })
     <ul>
       <li><strong>Cuenta de administrador:</strong> correo electrónico y contraseña (almacenada cifrada por el proveedor de autenticación).</li>
       <li><strong>Empleados:</strong> nombre o apodo, usuario y un PIN, que se guarda cifrado.</li>
+      <li><strong>Trabajo de cada empleado:</strong> qué comandas toma, cuándo y con qué tiempos. Solo lo ve el administrador del local, para organizar el servicio.</li>
       <li><strong>Datos del local:</strong> carta, mesas, comandas, reservas e inventario que introduzca cada usuario.</li>
     </ul>
     <h2>Para qué se usan</h2>

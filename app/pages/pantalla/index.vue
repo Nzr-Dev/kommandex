@@ -5,11 +5,11 @@ definePageMeta({ layout: 'pantalla', middleware: 'rol', roles: ['preparacion', '
 
 interface Area { id: string, nombre: string, cronometro: boolean, umbral_min: number | null, sonido: boolean }
 interface Fila {
-  id: string, nombre: string, opciones: string | null, cantidad: number, nota: string | null, pase: number
+  id: string, nombre: string, opciones: string | null, producto: { tiempo_prep_min: number | null } | null, cantidad: number, nota: string | null, pase: number
   estado: 'retenida' | 'pendiente' | 'en_preparacion' | 'lista' | 'servida'
   urgente: boolean, alergia: boolean, alergia_texto: string | null, tardia: boolean
   creada_en: string, liberada_en: string | null, lista_en: string | null, comanda_id: string
-  comanda: { numero: number, enviada_en: string | null, autor_nombre: string | null, cuenta: { etiqueta: string | null, comensales: number | null, cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
+  comanda: { numero: number, cuenta_id: string, enviada_en: string | null, autor_nombre: string | null, cuenta: { etiqueta: string | null, comensales: number | null, cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
 interface Tarjeta { id: string, lineas: Fila[], activas: Fila[] }
 
@@ -46,7 +46,7 @@ const cargarAreas = async () => {
 
 const pitido = () => pitar(area.value?.sonido !== false)
 
-const CAMPOS = 'id, nombre, opciones, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, tardia, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, enviada_en, autor_nombre, cuenta(etiqueta, comensales, cuenta_mesa(mesa(numero))))'
+const CAMPOS = 'id, nombre, opciones, producto(tiempo_prep_min), cantidad, nota, pase, estado, urgente, alergia, alergia_texto, tardia, creada_en, liberada_en, lista_en, comanda_id, comanda(numero, cuenta_id, enviada_en, autor_nombre, cuenta(etiqueta, comensales, cuenta_mesa(mesa(numero))))'
 const cargar = async () => {
   if (!areaId.value) return
   const [p, h] = await Promise.all([
@@ -119,7 +119,9 @@ const mesaDe = (t: Tarjeta) => {
 }
 const minutos = (t: Tarjeta) => minutosDesde(desde(t), ahora.value)
 // Fase de color según el tiempo de preparación del área (neutro, verde, amarillo, rojo)
-const fase = (t: Tarjeta): FaseTiempo => (area.value?.cronometro ? faseTiempo(minutos(t), area.value.umbral_min) : 'neutro')
+// Tiempo de preparación del pedido: el mayor de sus productos o, si ninguno lo tiene, el del área
+const tiempoPrep = (t: Tarjeta) => Math.max(0, ...t.activas.map(f => f.producto?.tiempo_prep_min ?? 0)) || area.value?.umbral_min || null
+const fase = (t: Tarjeta): FaseTiempo => (area.value?.cronometro ? faseTiempo(minutos(t), tiempoPrep(t)) : 'neutro')
 const BORDE: Record<FaseTiempo, string> = {
   neutro: 'border-slate-400 dark:border-slate-500',
   verde: 'border-green-600',
@@ -141,6 +143,25 @@ const duracion = (t: Tarjeta) => {
   const ini = t.lineas.map(base).sort()[0]
   return fin && ini ? Math.max(0, Math.round((new Date(fin).getTime() - new Date(ini).getTime()) / 60000)) : 0
 }
+
+// Vista de solo lectura de todo lo que ha pedido la mesa (también de las comandas ya hechas)
+interface ResumenLinea { nombre: string, opciones: string | null, cantidad: number, nota: string | null, pase: number, estado: string, alergia: boolean, alergia_texto: string | null, area: string | null }
+interface Resumen { etiqueta: string | null, comensales: number | null, abierta: boolean, mesas: string[], comandas: { numero: number, enviada_en: string, autor: string | null, lineas: ResumenLinea[] }[] }
+const verMesa = ref(false)
+const resumen = ref<Resumen | null>(null)
+const resumenError = ref('')
+const abrirMesa = async (t: Tarjeta) => {
+  const cuentaId = t.lineas[0]?.comanda?.cuenta_id
+  if (!cuentaId) return
+  resumen.value = null
+  resumenError.value = ''
+  verMesa.value = true
+  const { data, error: e } = await $supabase.rpc('resumen_cuenta', { p_cuenta: cuentaId })
+  if (e) resumenError.value = 'No se pudo cargar la mesa'
+  else resumen.value = data as Resumen
+}
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+const ETIQUETA_ESTADO: Record<string, string> = { retenida: 'En espera', pendiente: 'Pendiente', en_preparacion: 'En preparación', lista: 'Lista', servida: 'Servida' }
 
 const accion = async (peticion: () => Promise<unknown>) => {
   error.value = ''
@@ -191,6 +212,7 @@ const alternarUrgente = (t: Tarjeta) =>
           <p v-if="mesaDe(t).etiqueta" class="text-base opacity-70">{{ mesaDe(t).etiqueta }}</p>
           <p class="mt-1 text-base opacity-80">Pedido a las <strong>{{ horaPedido(t) }}</strong></p>
           <p v-if="comensalesDe(t)" class="text-base opacity-80">{{ comensalesDe(t) }} comensales</p>
+          <UButton class="mt-2" size="md" variant="soft" color="neutral" icon="i-lucide-list" @click="abrirMesa(t)">Ver mesa</UButton>
           <span v-if="tardiaT(t)" class="mt-2 flex items-center gap-1 rounded-md bg-violet-700 text-white text-sm font-bold px-2 py-0.5">
             <UIcon name="i-lucide-clock-alert" class="size-4 shrink-0" /> TARDÍA: tomada hace {{ haceTomada(t) }} min
           </span>
@@ -259,7 +281,10 @@ const alternarUrgente = (t: Tarjeta) =>
           <div class="text-2xl font-extrabold leading-none">#{{ t.lineas[0]?.comanda?.numero }}</div>
           <div class="text-sm font-bold truncate">{{ t.lineas[0]?.comanda?.autor_nombre ?? '—' }}</div>
         </div>
-        <h3 class="text-2xl font-bold">{{ mesaDe(t).texto }}</h3>
+        <div>
+          <h3 class="text-2xl font-bold">{{ mesaDe(t).texto }}</h3>
+          <UButton class="mt-1" size="md" variant="soft" color="neutral" icon="i-lucide-list" @click="abrirMesa(t)">Ver mesa</UButton>
+        </div>
         <ul class="flex flex-col gap-1">
           <li v-for="f in t.lineas" :key="f.id" class="flex flex-wrap items-center gap-2">
             <UIcon name="i-lucide-circle-check-big" class="size-5 text-green-600" />
@@ -280,5 +305,33 @@ const alternarUrgente = (t: Tarjeta) =>
         {{ verMas ? 'Ver menos' : `Ver más (${hechos.length - 8})` }}
       </UButton>
     </section>
+
+    <!-- Todo lo pedido por la mesa: solo lectura -->
+    <UModal v-model:open="verMesa" title="Pedido de la mesa" description="Solo lectura: aquí no se puede cambiar nada.">
+      <template #body>
+        <p v-if="resumenError" class="text-error" role="alert">{{ resumenError }}</p>
+        <p v-else-if="!resumen" class="opacity-70">Cargando…</p>
+        <div v-else class="flex flex-col gap-4">
+          <p class="text-xl font-bold">
+            Mesa {{ resumen.mesas.join(' + ') }}
+            <span v-if="resumen.etiqueta" class="font-normal opacity-70"> · {{ resumen.etiqueta }}</span>
+            <span v-if="resumen.comensales" class="font-normal opacity-70"> · {{ resumen.comensales }} comensales</span>
+          </p>
+          <p v-if="!resumen.comandas.length" class="opacity-70">Esta mesa todavía no ha pedido nada.</p>
+          <section v-for="c in resumen.comandas" :key="c.numero" class="rounded-lg border border-default p-3 flex flex-col gap-2">
+            <h3 class="font-semibold opacity-80">Comanda #{{ c.numero }} · {{ hora(c.enviada_en) }}<template v-if="c.autor"> · {{ c.autor }}</template></h3>
+            <ul class="flex flex-col gap-1">
+              <li v-for="(l, n) in c.lineas" :key="n" class="flex flex-wrap items-baseline gap-x-2">
+                <span class="font-extrabold tabular-nums">{{ l.cantidad }}</span>
+                <span class="font-bold">{{ l.opciones && l.nombre.endsWith(` (${l.opciones})`) ? l.nombre.slice(0, -(l.opciones.length + 3)) : l.nombre }}</span>
+                <span v-if="l.opciones || l.nota" class="font-semibold text-amber-700 dark:text-amber-300">{{ [l.opciones, l.nota].filter(Boolean).join(' · ') }}</span>
+                <span v-if="l.alergia" class="text-red-700 dark:text-red-300 font-bold">Alergia<template v-if="l.alergia_texto">: {{ l.alergia_texto }}</template></span>
+                <span class="ml-auto text-sm opacity-70">{{ l.area }} · {{ ETIQUETA_ESTADO[l.estado] ?? l.estado }}</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

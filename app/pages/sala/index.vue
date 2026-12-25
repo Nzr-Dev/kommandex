@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { faseTiempo } from '~~/shared/tiempos'
-import type { ItemMapa } from '~/components/sala/SalaMapa.vue'
+import type { ItemMapa, SeparadorMapa } from '~/components/sala/SalaMapa.vue'
 
 definePageMeta({ layout: 'sala', middleware: 'rol', roles: ['camarero', 'encargado', 'administrador'] })
 interface MesaFila {
@@ -10,6 +10,7 @@ interface MesaFila {
 interface ListaFila {
   id: string, nombre: string, cantidad: number, area_id: string | null, autor_id: string | null
   estado: 'pendiente' | 'en_preparacion' | 'lista', creada_en: string, liberada_en: string | null
+  producto: { tiempo_prep_min: number | null } | null
   area: { nombre: string, cronometro: boolean, umbral_min: number | null } | null
   comanda: { cuenta_id: string, cuenta: { cuenta_mesa: { mesa: { numero: string } | null }[] } | null } | null
 }
@@ -23,8 +24,9 @@ const listas = computed(() => todasLineas.value.filter(l => l.estado === 'lista'
 const ahora = useAhora()
 const error = ref('')
 const niveles = ref<Record<string, string>>({})
-interface PM { mesa_id: string, x: number, y: number, ancho: number, alto: number, forma: 'cuadrada' | 'redonda' | 'rectangular' }
+interface PM { mesa_id: string, x: number, y: number, ancho: number, alto: number, forma: 'cuadrada' | 'redonda' | 'rectangular', angulo: number }
 const plano = ref<PM[]>([])
+const separadores = ref<SeparadorMapa[]>([])
 const vista = ref<'lista' | 'mapa'>('mapa')
 const juntando = ref(false)
 const elegidas = ref<string[]>([])
@@ -33,10 +35,11 @@ const cargar = async () => {
   const [m, z, l, p] = await Promise.all([
     $supabase.from('mesa').select('id, numero, tipo, zona_id, cuenta_mesa(abierta, cuenta_id)').order('numero'),
     $supabase.from('zona').select('id, nombre').order('orden'),
-    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, estado, creada_en, liberada_en, area(nombre, cronometro, umbral_min), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').in('estado', ['pendiente', 'en_preparacion', 'lista']),
-    $supabase.from('perfil_salon').select('perfil_mesa(mesa_id, x, y, ancho, alto, forma)').eq('activo', true).maybeSingle()
+    $supabase.from('linea').select('id, nombre, cantidad, area_id, autor_id, estado, creada_en, liberada_en, producto(tiempo_prep_min), area(nombre, cronometro, umbral_min), comanda(cuenta_id, cuenta(cuenta_mesa(mesa(numero))))').in('estado', ['pendiente', 'en_preparacion', 'lista']),
+    $supabase.from('perfil_salon').select('perfil_mesa(mesa_id, x, y, ancho, alto, forma, angulo), perfil_separador(id, x, y, largo, angulo)').eq('activo', true).maybeSingle()
   ])
-  plano.value = ((p.data?.perfil_mesa ?? []) as PM[]).map(x => ({ ...x, x: Number(x.x), y: Number(x.y), ancho: Number(x.ancho), alto: Number(x.alto) }))
+  plano.value = ((p.data?.perfil_mesa ?? []) as PM[]).map(x => ({ ...x, x: Number(x.x), y: Number(x.y), ancho: Number(x.ancho), alto: Number(x.alto), angulo: Number(x.angulo ?? 0) }))
+  separadores.value = ((p.data?.perfil_separador ?? []) as SeparadorMapa[]).map(x => ({ ...x, x: Number(x.x), y: Number(x.y), largo: Number(x.largo), angulo: Number(x.angulo ?? 0) }))
   mesas.value = (m.data ?? []) as unknown as MesaFila[]
   zonas.value = z.data ?? []
   todasLineas.value = (l.data ?? []) as unknown as ListaFila[]
@@ -68,7 +71,7 @@ const items = computed<ItemMapa[]>(() => plano.value.flatMap((p) => {
   if (!m) return [] // no la ves (modo asignado) o no existe
   const cuenta = cuentaDe(m.id)
   return [{
-    mesaId: m.id, numero: m.numero, x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, forma: p.forma,
+    mesaId: m.id, numero: m.numero, x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, forma: p.forma, angulo: p.angulo,
     ocupada: !!cuenta, avisos: avisosDe(m), puntos: puntosDe(m.id), grupo: marcaDe(m.id), seleccionada: elegidas.value.includes(m.id)
   }]
 }))
@@ -108,7 +111,7 @@ const puntosPorCuenta = computed(() => {
     const p = m.get(c) ?? { amarillo: 0, verde: 0, rojo: 0 }
     if (l.estado === 'lista') p.verde += l.cantidad
     else {
-      const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.area.umbral_min) === 'rojo'
+      const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.producto?.tiempo_prep_min ?? l.area.umbral_min) === 'rojo'
       if (tarde) p.rojo += l.cantidad
       else p.amarillo += l.cantidad
     }
@@ -174,7 +177,7 @@ const servir = async (ids: string[]) => {
     </div>
 
     <section v-if="plano.length && vista === 'mapa'" class="flex flex-col gap-3">
-      <SalaMapa :items="items" @tocar="tocarMesa" />
+      <SalaMapa :items="items" :separadores="separadores" @tocar="tocarMesa" />
       <div v-if="!juntando"><UButton size="xl" variant="outline" block @click="juntando = true">Juntar mesas</UButton></div>
       <div v-else class="flex flex-col gap-2">
         <p class="text-center">Toca las mesas que quieres juntar ({{ elegidas.length }} elegidas).</p>

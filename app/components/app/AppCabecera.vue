@@ -7,6 +7,7 @@ const { puede } = usePermisos()
 const { nombreRol, cargar: cargarNombres } = useNombresRol()
 const { oscuro, alternar: alternarTema } = useTema()
 const vibracion = useVibracion()
+const instalacion = useInstalar()
 const route = useRoute()
 onMounted(cargarNombres)
 
@@ -39,6 +40,9 @@ const items = computed(() => {
           onSelect: (e: Event) => { e.preventDefault(); vibracion.alternar() }
         }]
       : []),
+    ...(instalacion.instalada.value
+      ? []
+      : [{ label: 'Instalar la app', icon: 'i-lucide-download', onSelect: () => { void instalacion.instalar() } }]),
     {
       label: sesion.negocio?.es_demo ? 'Salir de la demo' : 'Cerrar sesión',
       icon: 'i-lucide-log-out',

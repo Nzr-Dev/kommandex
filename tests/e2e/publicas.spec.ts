@@ -177,3 +177,10 @@ test('la guía y las preguntas hablan de alérgenos y de la carta con QR único'
   await expect(page.getByText('¿Puedo indicar los alérgenos de cada producto?')).toBeAttached()
   await sinDesborde(page)
 })
+
+test('la portada ofrece instalar la app y explica los pasos si el navegador no lo propone', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Instalar la app' }).click()
+  await expect(page.getByRole('dialog').getByText('Instalar Kommandex')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText(/Instalar aplicación|Añadir a pantalla de inicio/)).toBeVisible()
+})

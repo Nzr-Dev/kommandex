@@ -86,6 +86,7 @@ const entrarAdmin = async () => {
         <UInput v-model="emp.pin" size="xl" placeholder="PIN (6 números)" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" />
         <UButton type="submit" size="xl" block :loading="cargando">Entrar</UButton>
         <p class="text-sm text-muted text-center">El código de local te lo da tu encargado. Solo se pide la primera vez. Si olvidas tu PIN, pídele que te lo cambie.</p>
+        <p class="text-xs text-muted text-center">Tu negocio guarda datos de tu trabajo en la aplicación (comandas, tiempos y horario) para organizar el servicio.</p>
       </form>
 
       <form v-else class="flex flex-col gap-4" @submit.prevent="entrarAdmin">

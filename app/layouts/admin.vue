@@ -15,10 +15,11 @@ const todos = [
   { a: '/admin/papel', t: 'Papel', p: 'papel.registrar' },
   { a: '/admin/reservas', t: 'Reservas', p: 'reservas.gestionar' },
   { a: '/admin/equipo', t: 'Equipo', p: 'equipo.gestionar' },
+  { a: '/admin/datos', t: 'Datos', p: 'equipo.gestionar', solo: true },
   { a: '/admin/ajustes', t: 'Ajustes', p: 'ajustes.editar' }
 ] as const
 // El inventario es opcional: si el local no lo usa, no aparece
-const enlaces = computed(() => todos.filter(e => (!e.p || puede(e.p)) && (!('i' in e) || sesion.negocio?.inventario_activo)))
+const enlaces = computed(() => todos.filter(e => (!e.p || puede(e.p)) && (!('i' in e) || sesion.negocio?.inventario_activo) && (!('solo' in e) || sesion.miembro?.rol === 'administrador')))
 const route = useRoute()
 </script>
 

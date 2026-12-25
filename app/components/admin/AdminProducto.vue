@@ -4,7 +4,7 @@ import type { ValorAlergenos } from './AdminAlergenos.vue'
 export interface ProductoFila {
   id: string, nombre: string, precio: number, categoria_id: string | null
   estado: 'disponible' | 'agotado' | 'oculto', imagen: string | null
-  alergenos: string[], alergenos_revisado: boolean
+  alergenos: string[], alergenos_revisado: boolean, tiempo_prep_min: number | null
 }
 interface Grupo { id: string, nombre: string, obligatorio: boolean }
 interface Opcion { id: string, grupo_id: string, nombre: string, suplemento: number }
@@ -118,6 +118,11 @@ const opcionesCategoria = computed(() => [{ label: 'Sin categoría', value: SIN_
       <div class="grid grid-cols-2 gap-2">
         <UInput :model-value="producto.nombre" size="xl" @change="(e: Event) => emit('cambiar', { nombre: (e.target as HTMLInputElement).value })" />
         <UInput :model-value="producto.precio" size="xl" type="number" step="0.01" min="0" @change="(e: Event) => emit('cambiar', { precio: Number((e.target as HTMLInputElement).value) })" />
+        <UInput
+          :model-value="String(producto.tiempo_prep_min ?? '')" size="xl" type="number" min="1" placeholder="Minutos (tiempo del área)"
+          aria-label="Tiempo de preparación en minutos, opcional"
+          @change="(e: Event) => { const v = Number((e.target as HTMLInputElement).value); emit('cambiar', { tiempo_prep_min: v > 0 ? Math.round(v) : null }) }"
+        />
         <USelect :model-value="producto.categoria_id ?? SIN_CATEGORIA" size="xl" :items="opcionesCategoria" @update:model-value="(v: string) => emit('cambiar', { categoria_id: v === SIN_CATEGORIA ? null : v })" />
         <USelect
           :model-value="producto.estado" size="xl"

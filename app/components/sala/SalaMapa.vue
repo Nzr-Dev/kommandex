@@ -2,10 +2,11 @@
 import type { MarcaGrupo } from '~/utils/gruposMesa'
 export interface ItemMapa {
   mesaId: string, numero: string, x: number, y: number, ancho: number, alto: number
-  forma: 'cuadrada' | 'redonda' | 'rectangular'
+  forma: 'cuadrada' | 'redonda' | 'rectangular', angulo: number
   ocupada: boolean, avisos: number, puntos: { amarillo: number, verde: number, rojo: number } | null, grupo: MarcaGrupo | null, seleccionada: boolean
 }
-defineProps<{ items: ItemMapa[] }>()
+export interface SeparadorMapa { id: string, x: number, y: number, largo: number, angulo: number }
+defineProps<{ items: ItemMapa[], separadores?: SeparadorMapa[] }>()
 const emit = defineEmits<{ tocar: [mesaId: string] }>()
 const { vibrar } = useVibracion()
 
@@ -25,12 +26,20 @@ const estilo = (i: ItemMapa) => {
   const h = alto(i)
   const izq = Math.min(100 - i.ancho - 2, Math.max(2, i.x - i.ancho / 2))
   const arr = Math.min(100 - h - 3, Math.max(3, i.y - h / 2))
-  return { left: `${izq}%`, top: `${arr}%`, width: `${i.ancho}%`, height: `${h}%` }
+  return { left: `${izq}%`, top: `${arr}%`, width: `${i.ancho}%`, height: `${h}%`, rotate: `${i.angulo}deg` }
 }
+// El texto y las insignias giran al revés para que se lean siempre derechos
+const derecho = (i: ItemMapa) => ({ rotate: `${-i.angulo}deg` })
+const estiloSeparador = (s: SeparadorMapa) => ({ left: `${s.x - s.largo / 2}%`, top: `${s.y}%`, width: `${s.largo}%`, rotate: `${s.angulo}deg` })
 </script>
 
 <template>
   <div class="relative w-full aspect-[4/3] rounded-xl border border-default bg-elevated/30 overflow-hidden select-none touch-manipulation">
+    <!-- Separadores: paredes, barandillas o mamparas que dividen el salón -->
+    <div
+      v-for="d in separadores ?? []" :key="d.id" class="absolute h-1.5 -mt-[3px] rounded-full bg-slate-500 dark:bg-slate-400 pointer-events-none"
+      :style="estiloSeparador(d)" aria-hidden="true"
+    />
     <button
       v-for="i in items" :key="i.mesaId" type="button"
       class="absolute flex items-center justify-center text-sm font-semibold border-2 min-w-9 min-h-9 transition-transform active:scale-95"
@@ -43,10 +52,10 @@ const estilo = (i: ItemMapa) => {
       ]"
       :style="estilo(i)" :aria-label="`Mesa ${i.numero}`" @click="tocar(i.mesaId)"
     >
-      {{ i.numero }}
-      <span v-if="i.seleccionada" class="absolute -top-2 -left-2 size-6 rounded-full bg-amber-400 text-navy-950 text-xs flex items-center justify-center" aria-hidden="true">✓</span>
-      <span v-if="i.grupo" class="absolute -bottom-2 -left-2 size-6 rounded-full text-white text-xs font-bold flex items-center justify-center" :class="i.grupo.fondo" :aria-label="`Grupo ${i.grupo.letra}`">{{ i.grupo.letra }}</span>
-      <SalaPuntos v-if="i.puntos" :puntos="i.puntos" class="absolute -top-2 -right-2" />
+      <span :style="derecho(i)">{{ i.numero }}</span>
+      <span v-if="i.seleccionada" :style="derecho(i)" class="absolute -top-2 -left-2 size-6 rounded-full bg-amber-400 text-navy-950 text-xs flex items-center justify-center" aria-hidden="true">✓</span>
+      <span v-if="i.grupo" :style="derecho(i)" class="absolute -bottom-2 -left-2 size-6 rounded-full text-white text-xs font-bold flex items-center justify-center" :class="i.grupo.fondo" :aria-label="`Grupo ${i.grupo.letra}`">{{ i.grupo.letra }}</span>
+      <SalaPuntos v-if="i.puntos" :puntos="i.puntos" :style="derecho(i)" class="absolute -top-2 -right-2" />
     </button>
   </div>
 </template>

@@ -135,3 +135,13 @@ La aplicación está solo en español, así que se ha quitado `@nuxtjs/i18n` de 
 `20261224000019_linea_opciones.sql` añade `linea.opciones` (las opciones elegidas de un plato, para mostrarlas aparte en Preparación), `reserva.creada_en` (orden de la lista de reservas) y vuelve a crear `enviar_comanda` para guardar las opciones. Aplícala **antes** de desplegar el código: `pnpm supabase db push --remote` (comprueba que `Target:` dice Kommandex · production).
 
 Colores por tiempo de preparación (`shared/tiempos.ts`): con el tiempo de preparación U del área, el pedido se ve neutro hasta el 100 %, verde hasta el 125 %, amarillo hasta el 150 % y rojo a partir de ahí. Los puntos del mapa de mesas y las líneas de la cuenta usan la misma escala.
+
+## Entrega 2 (migración 20)
+
+`20261226000020_entrega2.sql` añade: `producto.tiempo_prep_min`, `perfil_mesa.angulo`, la tabla `perfil_separador`, la función `datos_empleados` (solo administrador) y `resumen_cuenta` (lectura de todo lo pedido por una mesa, sin precios). Aplícala **antes** de desplegar: `pnpm supabase db push --remote` (comprueba `Target:`).
+
+- Tiempo por producto: un pedido usa el mayor tiempo de sus productos y, si ninguno lo tiene, el del área.
+- «Ver mesa» en Preparación abre un resumen de solo lectura que sigue disponible con la comanda hecha.
+- Datos del equipo (`/admin/datos`): solo el administrador, sin clasificaciones. La entrada y la salida se deducen de la primera y la última comanda de cada día.
+- Mapa: las mesas y los separadores se giran; los separadores se añaden desde Administración > Mapa.
+- «Instalar la app»: portada y menú de cuenta. Android y escritorio usan el aviso del navegador; iPhone muestra los pasos.

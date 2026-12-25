@@ -12,7 +12,7 @@ interface Prod {
 }
 interface Item { clave: string, producto: Prod, cantidad: number, nota: string, pase: number, opciones: Opcion[], alergia: boolean, alergiaTexto: string }
 interface Nota { id: string, texto: string, categorias: string[], productos: string[] }
-interface Linea { id: string, producto_id: string | null, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, creada_en: string, liberada_en: string | null, area: { nombre: string, cronometro: boolean, umbral_min: number | null } | null }
+interface Linea { id: string, producto_id: string | null, autor_id: string | null, nombre: string, precio: number, cantidad: number, nota: string | null, pase: number, estado: string, urgente: boolean, alergia: boolean, alergia_texto: string | null, creada_en: string, liberada_en: string | null, producto: { tiempo_prep_min: number | null } | null, area: { nombre: string, cronometro: boolean, umbral_min: number | null } | null }
 interface Comanda { id: string, numero: number, enviada_en: string, linea: Linea[] }
 
 const route = useRoute()
@@ -91,7 +91,7 @@ const cargarMesa = async () => {
   creadaPor.value = cu?.creada_por ?? null
   mesasCuenta.value = (mc ?? []).map(x => x.mesa as unknown as { id: string, numero: string }).filter(Boolean)
   const { data } = await $supabase.from('comanda')
-    .select('id, numero, enviada_en, linea(id, producto_id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, creada_en, liberada_en, area(nombre, cronometro, umbral_min))')
+    .select('id, numero, enviada_en, linea(id, producto_id, autor_id, nombre, precio, cantidad, nota, pase, estado, urgente, alergia, alergia_texto, creada_en, liberada_en, producto(tiempo_prep_min), area(nombre, cronometro, umbral_min))')
     .eq('cuenta_id', cuentaId.value).order('numero')
   comandas.value = (data ?? []) as unknown as Comanda[]
 }
@@ -259,7 +259,7 @@ const claseEstado = (l: Linea) => {
   if (l.estado === 'lista' || l.estado === 'servida') return 'bg-green-600 text-white'
   if (l.estado === 'anulada') return 'bg-slate-300 text-slate-800'
   if (l.estado === 'retenida') return 'bg-slate-200 text-slate-900 dark:bg-slate-600 dark:text-white'
-  const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.area.umbral_min) === 'rojo'
+  const tarde = !!l.area?.cronometro && faseTiempo(minutosDesde(l.liberada_en ?? l.creada_en, ahora.value), l.producto?.tiempo_prep_min ?? l.area.umbral_min) === 'rojo'
   return tarde ? 'bg-red-600 text-white' : 'bg-amber-300 text-amber-950'
 }
 const etiquetaEstado: Record<string, string> = {

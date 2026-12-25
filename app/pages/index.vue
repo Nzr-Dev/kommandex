@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { instalada, instalar } = useInstalar()
 definePageMeta({ layout: 'publico' })
 
 const sesion = useSesionStore()
@@ -156,6 +157,9 @@ const suscribirse = (id: string) =>
           <div class="flex flex-wrap gap-3">
             <UButton to="/registro" size="xl" trailing-icon="i-lucide-arrow-right">Crear mi negocio</UButton>
             <UButton to="/demo" size="xl" variant="outline">Probar la demo</UButton>
+            <ClientOnly>
+              <UButton v-if="!instalada" size="xl" variant="ghost" icon="i-lucide-download" @click="instalar">Instalar la app</UButton>
+            </ClientOnly>
           </div>
           <p class="text-sm text-muted">Prueba la demo sin registrarte · Sin hardware especial · Funciona en cualquier dispositivo con navegador moderno</p>
         </div>

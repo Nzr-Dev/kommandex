@@ -19,7 +19,8 @@ const mesas = Object.entries(mesaIds).map(([n, id]) => ({
 const plano = [
   ['1', 18, 22, 'cuadrada'], ['2', 42, 22, 'cuadrada'], ['3', 66, 22, 'redonda'], ['4', 86, 24, 'cuadrada'],
   ['5', 20, 62, 'redonda'], ['6', 46, 66, 'rectangular'], ['7', 72, 64, 'cuadrada'], ['8', 88, 84, 'cuadrada']
-].map(([n, x, y, forma]) => ({ mesa_id: mesaIds[n], x, y, ancho: forma === 'rectangular' ? 24 : 16, alto: 19, forma }))
+].map(([n, x, y, forma]) => ({ mesa_id: mesaIds[n], x, y, ancho: forma === 'rectangular' ? 24 : 16, alto: 19, forma, angulo: n === '6' ? -12 : n === '7' ? 15 : 0 }))
+const separadores = [{ id: 's1', x: 50, y: 44, largo: 80, angulo: 0 }]
 
 const lineaLista = (id, nombre, cuenta, num, estado = 'lista', min = 2) => ({ id, nombre, cantidad: 2, area_id: 'a2', autor_id: ID, estado, creada_en: hace(min), liberada_en: null, area: { nombre: 'Barra', cronometro: false, umbral_min: null }, comanda: { cuenta_id: cuenta, cuenta: { cuenta_mesa: [{ mesa: { numero: num } }] } } })
 
@@ -31,7 +32,7 @@ const productos = [
 const tarjeta = (cid, num, numMesa, lineas, autor = 'Marta') => lineas.map(([id, nombre, cant, estado, min, nota, extra = {}]) => ({
   id, nombre, cantidad: cant, nota: nota ?? null, pase: 1, estado, opciones: null, urgente: false, alergia: false, alergia_texto: null, lista_en: estado === 'lista' ? hace(1) : null,
   creada_en: hace(min), liberada_en: null, comanda_id: cid, ...extra,
-  comanda: { numero: num, enviada_en: hace(15), autor_nombre: autor, cuenta: { etiqueta: null, comensales: 4, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
+  comanda: { numero: num, cuenta_id: `c${num}`, enviada_en: hace(15), autor_nombre: autor, cuenta: { etiqueta: null, comensales: 4, cuenta_mesa: [{ mesa: { numero: numMesa } }] } }
 }))
 const lineasCocina = [
   ...tarjeta('k1', 12, '3', [['l1', 'Hamburguesa (Poco hecha)', 2, 'pendiente', 13, 'Una sin cebolla', { opciones: 'Poco hecha' }], ['l2', 'Patatas bravas', 1, 'pendiente', 13]]),
@@ -60,7 +61,7 @@ function tabla(url, cabeceras) {
     case 'mesa': return url.searchParams.get('select')?.startsWith('numero') ? dev({ numero: '3' }) : mesas
     case 'zona': return [{ id: 'z1', nombre: 'Sala' }]
     case 'linea': return url.searchParams.get('select')?.includes('area(nombre,') ? [lineaLista('x1', 'Caña', 'c6', '6'), lineaLista('x2', 'Refresco', 'c6', '6'), lineaLista('x3', 'Tapa', 'c3', '3', 'pendiente', 6)] : lineasCocina.filter(l => (url.searchParams.get('estado') ?? '').includes('lista') ? l.estado === 'lista' : l.estado !== 'lista')
-    case 'perfil_salon': return dev({ perfil_mesa: plano })
+    case 'perfil_salon': return dev({ perfil_mesa: plano, perfil_separador: separadores })
     case 'categoria': return [{ id: 'c1', nombre: 'Bebidas' }, { id: 'c2', nombre: 'Comidas' }]
     case 'producto': return productos
     case 'nota_rapida': return [{ id: 'n1', texto: 'Sin hielo', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n2', texto: 'Sin gluten', nota_rapida_categoria: [], nota_rapida_producto: [] }, { id: 'n3', texto: 'Para compartir', nota_rapida_categoria: [], nota_rapida_producto: [] }]
